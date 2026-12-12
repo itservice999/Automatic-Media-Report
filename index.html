@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>รีพอร์ตส่งสื่อ</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe4ec;--pri:#1f6feb;--pri-ink:#fff;--ok:#1a8f4c;--bad:#d1342f;--warn:#b7791f;--warn-bg:#fff6e0;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI",Roboto,"Noto Sans Thai","Sarabun",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h2{margin:0;font-size:20px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#10243f;color:#fff;flex-wrap:wrap}
+.top .brand{font-weight:700;white-space:nowrap}
+.top nav{display:flex;gap:4px;overflow-x:auto;flex:1;min-width:0}
+.top nav button{position:relative;background:transparent;border:0;color:#cfd9ea;padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.top nav button.on{background:#25456f;color:#fff}
+.top .user{font-size:12px;color:#cfd9ea;display:flex;align-items:center;gap:8px}
+.dot{position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ff4d4f}
+.cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#ff9f1a;color:#1c2430;font-size:12px;font-weight:700;text-align:center}
+main{padding:14px;max-width:1280px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar .sp{flex:1}
+.muted{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card h3{margin:0 0 6px;font-size:16px;word-break:break-word}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:8px;cursor:pointer}
+.btn:hover{background:#f0f3f8}
+.btn.primary{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--bad);border-color:#efc2c0}
+.btn.sm{padding:3px 8px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#e8eef9;color:#254a86;white-space:nowrap}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.ok{background:#e3f6ea;color:var(--ok)}
+.badge.bad{background:#fde8e7;color:var(--bad)}
+.badge.gray{background:#eceff3;color:#4a5565}
+input[type=text],input[type=date],input[type=search],input[type=password],input[type=email],input[type=number],select,textarea{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 9px;max-width:100%}
+textarea{width:100%;min-height:90px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+label.f input,label.f select{color:var(--ink);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:#f0f3f8;font-weight:600;white-space:nowrap;position:sticky;top:0}
+tr.dim td{opacity:.45}
+td.mono,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+td.c,th.c{text-align:center}
+.tick{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;width:30px;height:28px}
+.tick.ok{background:#e3f6ea;color:var(--ok);border-color:#a8dcbd;font-weight:700}
+.tick.bad{background:#fde8e7;color:var(--bad);border-color:#f0b9b6;font-weight:700}
+.modal-back{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 8px}
+.modal{background:#fff;border-radius:14px;width:min(560px,100%);display:flex;flex-direction:column;max-height:calc(100vh - 40px)}
+.modal.wide{width:min(1180px,100%)}
+.modal-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal-head h3{margin:0;font-size:17px;flex:1;word-break:break-word}
+.modal-body{padding:14px 16px;overflow:auto}
+.modal-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.note{background:var(--warn-bg);border:1px solid #f1d9a0;color:#7a5410;padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
+.note.info{background:#eaf2ff;border-color:#c5d9fb;color:#1d4a91}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:8px;background:#f6f8fb;border:1px solid var(--line);border-radius:10px}
+.center{max-width:420px;margin:8vh auto;padding:0 14px}
+.center .card{display:flex;flex-direction:column;gap:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:#1c2430;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast div.bad{background:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{color:var(--mut);font-weight:500}
+.bigbar{height:10px;background:#e6eaf0;border-radius:6px;overflow:hidden}
+.bigbar i{display:block;height:100%;background:var(--pri)}
+.bigbar i.hot{background:var(--bad)}
+details summary{cursor:pointer;color:var(--pri)}
+@media(max-width:640px){main{padding:10px}.cards{grid-template-columns:1fr}th,td{padding:6px}.modal-back{padding:0}.modal,.modal.wide{border-radius:0;max-height:100vh;min-height:100vh}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   รีพอร์ตส่งสื่อ (ชุดใหม่)  --  ส่วน A: แกนหลัก ข้อมูล การรวมร่าง
+   ===================================================================== */
+const LSK = 'dr_cfg_v1';
+const CFG0 = { url: 'PUT_SUPABASE_URL_HERE', key: 'PUT_SUPABASE_ANON_KEY_HERE' };
+const T = { screens: 'dr_screens', reports: 'dr_reports', rs: 'dr_report_screens', sends: 'dr_hd_sends', settings: 'dr_settings' };
+const SCREEN_TYPES = ['LED', 'Digital Poster', 'Acc Wall', 'VDO Wall', 'Kiosk', 'TV'];
+const TAGS = ['WW', 'Branding'];
+const DEFAULT_SETTINGS = {
+  idle_minutes: '60',
+  default_brand: 'True',
+  brands: 'True,Dior,Popmart,Nestlé,Purina',
+  tag_brands: 'True',
+  brand_keywords: 'dior=Dior\npopmart=Popmart\npop mart=Popmart\nnestle=Nestlé\nnestlé=Nestlé\npurina=Purina',
+  group_rules: 'LED||LED\nDigital Poster||Digital Poster\nAcc Wall|WW|Acc Wall WW\nAcc Wall|Branding|Branding\nKiosk||Branding',
+  unknown_device_rule: 'Acc Wall|WW',
+  reporters: ''
+};
+const VIEWS = { drafts: 'ร่างรอยืนยัน', reports: 'รายการรีพอร์ต', screens: 'รายชื่อจอ', stores: 'ค้นหาสาขา', settings: 'ตั้งค่า' };
+
+const S = {
+  sb: null, user: null, settings: { ...DEFAULT_SETTINGS }, screens: [], sends: [], view: 'drafts',
+  usage: null, scrIdx: new Map(), scrByDev: new Map(), excluded: new Set(), drafts: [], timer: null
+};
+
+/* ---------- ตัวช่วยทั่วไป ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const splitList = s => String(s || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+const parseLines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+const normMedia = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+const bkkDate = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+const bkkDateTime = d => d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Bangkok', hour12: false, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+const fmtDay = ymd => { if (!ymd) return '-'; const [y, m, d] = String(ymd).split('-'); return `${d}/${m}/${y}`; };
+const todayStr = () => bkkDate(Date.now());
+
+function toast(msg, kind = '') {
+  const box = $('#toast'); const el = document.createElement('div');
+  el.textContent = msg; if (kind) el.className = kind; box.appendChild(el);
+  setTimeout(() => el.remove(), kind === 'bad' ? 6000 : 3000);
+}
+function openModal(html, wide = false) {
+  const el = document.createElement('div'); el.className = 'modal-back';
+  el.innerHTML = `<div class="modal ${wide ? 'wide' : ''}">${html}</div>`;
+  $('#modal-root').appendChild(el); return el;
+}
+function confirmBox(msg, okText = 'ยืนยัน', danger = false) {
+  return new Promise(res => {
+    const el = openModal(`<div class="modal-body"><p style="margin:0;white-space:pre-line">${esc(msg)}</p></div>
+      <div class="modal-foot"><button class="btn" data-x="no">ยกเลิก</button><button class="btn ${danger ? 'danger' : 'primary'}" data-x="ok">${esc(okText)}</button></div>`);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; el.remove(); res(b.dataset.x === 'ok'); });
+  });
+}
+async function fetchAll(q) {
+  const out = [], size = 1000;
+  for (let from = 0; ; from += size) {
+    const { data, error } = await q(from, from + size - 1);
+    if (error) throw error;
+    out.push(...data); if (data.length < size) break;
+  }
+  return out;
+}
+async function chunked(rows, size, fn) { for (let i = 0; i < rows.length; i += size) await fn(rows.slice(i, i + size)); }
+function must(res) { if (res.error) throw res.error; return res.data; }
+function errMsg(e) { return (e && (e.message || e.error_description)) || String(e); }
+
+/* ---------- กลุ่มรีพอร์ต / แบรนด์ ---------- */
+function rules() {
+  return parseLines(S.settings.group_rules).map(l => {
+    const p = l.split('|').map(x => x.trim());
+    return { type: p[0] || '', tag: p[1] || '', group: p[2] || p[0] || '' };
+  }).filter(r => r.type);
+}
+function groupsOf(sc) {
+  const type = String(sc.screen_type || '').toLowerCase(), tags = (sc.branch_tags || []).map(t => t.toLowerCase());
+  const out = [];
+  for (const r of rules()) {
+    if (r.type.toLowerCase() !== type) continue;
+    if (!r.tag || tags.includes(r.tag.toLowerCase())) { if (!out.includes(r.group)) out.push(r.group); }
+  }
+  if (!out.length && sc.screen_type) out.push(sc.screen_type);
+  return out;
+}
+const groupsOfItem = it => groupsOf({ screen_type: it.screen_type, branch_tags: it.branch_tags });
+function allGroups() {
+  const g = [];
+  rules().forEach(r => { if (!g.includes(r.group)) g.push(r.group); });
+  SCREEN_TYPES.forEach(t => { if (!rules().some(r => r.type.toLowerCase() === t.toLowerCase()) && !g.includes(t)) g.push(t); });
+  return g;
+}
+const brandList = () => splitList(S.settings.brands);
+const brandUsesTags = b => splitList(S.settings.tag_brands).map(x => x.toLowerCase()).includes(String(b).toLowerCase());
+function guessBrand(media) {
+  const m = String(media || '').toLowerCase();
+  for (const l of parseLines(S.settings.brand_keywords)) {
+    const i = l.indexOf('='); if (i < 1) continue;
+    if (m.includes(l.slice(0, i).trim().toLowerCase())) return l.slice(i + 1).trim();
+  }
+  return S.settings.default_brand || brandList()[0] || 'True';
+}
+function normType(v) {
+  const t = String(v || '').trim(); if (!t) return '';
+  const f = SCREEN_TYPES.find(x => x.toLowerCase() === t.toLowerCase());
+  if (f) return f;
+  const compact = t.toLowerCase().replace(/[\s_-]+/g, '');
+  const f2 = SCREEN_TYPES.find(x => x.toLowerCase().replace(/[\s_-]+/g, '') === compact);
+  return f2 || t;
+}
+function normTags(v) {
+  const out = [];
+  String(v || '').split(/[,/;+&\s]+/).forEach(w => {
+    const k = w.toLowerCase(); if (!k) return;
+    if (k === 'ww') out.push('WW');
+    else if (k === 'branding' || k === 'banding' || k === 'brand') out.push('Branding');
+  });
+  return [...new Set(out)];
+}
+
+/* ---------- โหลดข้อมูล ---------- */
+async function loadSettings() {
+  const data = must(await S.sb.from(T.settings).select('*'));
+  const s = { ...DEFAULT_SETTINGS }; data.forEach(r => { if (r.value !== null) s[r.key] = r.value; }); S.settings = s;
+}
+async function loadScreens() {
+  S.screens = await fetchAll((a, b) => S.sb.from(T.screens).select('*').order('id').range(a, b));
+  indexScreens();
+}
+function indexScreens() {
+  S.scrIdx = new Map(); S.scrByDev = new Map(); S.excluded = new Set();
+  for (const s of S.screens) {
+    if (!s.device_id) continue;
+    if (s.excluded) { S.excluded.add(s.device_id); continue; }
+    S.scrIdx.set(s.brand + '|' + s.device_id, s);
+    if (!S.scrByDev.has(s.device_id)) S.scrByDev.set(s.device_id, s);
+  }
+}
+async function loadSends() {
+  const since = new Date(Date.now() - 45 * 86400000).toISOString();
+  const rows = await fetchAll((a, b) => S.sb.from(T.sends).select('*').eq('unconsumed', true).gte('sent_time', since).order('sent_time').range(a, b));
+  const since3 = new Date(Date.now() - 3 * 86400000).toISOString();
+  const recent = await fetchAll((a, b) => S.sb.from(T.sends).select('*').gte('sent_time', since3).order('sent_time').range(a, b));
+  const m = new Map();
+  [...rows, ...recent].forEach(r => m.set((r.platform || '') + '|' + r.task_id + '|' + r.device_id + '|' + r.media_name, r));
+  S.sends = [...m.values()];
+}
+async function loadUsage() {
+  try { S.usage = must(await S.sb.rpc('dr_db_usage')); } catch (e) { S.usage = null; }
+}
+const usageRatio = () => S.usage ? S.usage.db_bytes / (500 * 1024 * 1024) : 0;
+
+/* ---------- จับคู่ Device -> จอ ---------- */
+function resolveScreen(brand, dev) {
+  if (S.excluded.has(dev.device_id)) return null;
+  const s = S.scrIdx.get(brand + '|' + dev.device_id);
+  if (s) return { sc: s, inferred: false, isNew: false };
+  const o = S.scrByDev.get(dev.device_id);
+  if (o) return { sc: { ...o, id: null, brand, source: 'auto' }, inferred: false, isNew: true };
+  const [t, tag] = String(S.settings.unknown_device_rule || 'Acc Wall|WW').split('|').map(x => x.trim());
+  return {
+    sc: {
+      id: null, brand, device_id: dev.device_id, device_name: dev.device_name || '', store_no: '', store_name: dev.device_name || dev.device_id,
+      province: '', screen_type: t || 'Acc Wall', shelf: '', branch_tags: tag ? [tag] : [], res: '', status: 'Online', source: 'auto'
+    }, inferred: true, isNew: true
+  };
+}
+function toItem(x) {
+  const s = x.sc;
+  return {
+    uid: x.device_id || s.id, device_id: s.device_id || x.device_id || '', device_name: s.device_name || x.device_name || '',
+    screen_id: s.id || null, store_no: s.store_no || '', store_name: s.store_name || '', province: s.province || '',
+    screen_type: s.screen_type, shelf: s.shelf || '', branch_tags: [...(s.branch_tags || [])], res: s.res || '', status: s.status || '',
+    result: x.ok === false ? 'fail' : (x.ok === true ? 'ok' : (x.result || null)),
+    sel: false, inferred: !!x.inferred, isNew: !!x.isNew, dirty: false, removed: null, note: x.note || ''
+  };
+}
+
+/* ---------- รวมบันทึกดิบเป็นร่าง ---------- */
+function buildDrafts() {
+  const idle = (+S.settings.idle_minutes || 60) * 60000, now = Date.now();
+  const map = new Map();
+  for (const r of S.sends) {
+    const brand = guessBrand(r.media_name);
+    const res = resolveScreen(brand, r); if (!res) continue;
+    for (const g of groupsOf(res.sc)) {
+      if (r.consumed && r.consumed[g]) continue;
+      const key = r.media_norm + '|' + g;
+      let d = map.get(key);
+      if (!d) { d = { key, media_norm: r.media_norm, group: g, brand, items: new Map(), first: r.sent_time, last: r.sent_time, names: {} }; map.set(key, d); }
+      d.names[r.media_name] = (d.names[r.media_name] || 0) + 1;
+      const prev = d.items.get(r.device_id);
+      if (!prev || new Date(r.sent_time) > new Date(prev.sent_time)) {
+        d.items.set(r.device_id, { ...res, device_id: r.device_id, device_name: r.device_name, ok: r.sent_ok, done_time: r.done_time || r.sent_time, sent_time: r.sent_time });
+      }
+      if (r.sent_time < d.first) d.first = r.sent_time;
+      if (r.sent_time > d.last) d.last = r.sent_time;
+    }
+  }
+  const arr = [...map.values()].map(d => {
+    d.media_name = Object.entries(d.names).sort((a, b) => b[1] - a[1])[0][0];
+    d.closed = now - new Date(d.last).getTime() > idle;
+    d.list = [...d.items.values()];
+    return d;
+  });
+  arr.sort((a, b) => new Date(b.last) - new Date(a.last));
+  return arr;
+}
+function shelfSummary(items) {
+  const m = {}; items.forEach(i => { const k = (i.shelf || (i.sc && i.sc.shelf) || '').trim() || '(ไม่ระบุ Shelf)'; m[k] = (m[k] || 0) + 1; });
+  return Object.entries(m).map(([k, v]) => `${k} ${v}`).join(' · ');
+}
+function mediaDisplayName(raw) { return raw; }
+/* =====================================================================
+   ส่วน B: หน้าต่างตรวจร่าง / สร้างรีพอร์ต / บันทึก (การ "จำ" Device เกิดตอนบันทึก)
+   ===================================================================== */
+function rosterItems(brand, group) {
+  return S.screens.filter(s => s.brand === brand && !s.excluded && groupsOf(s).includes(group))
+    .sort((a, b) => String(a.store_no || '').localeCompare(String(b.store_no || ''), undefined, { numeric: true }) || String(a.store_name || '').localeCompare(String(b.store_name || '')))
+    .map(s => toItem({ sc: s, ok: true }));
+}
+function draftRebuild(ctx) {
+  return brand => ctx.raw.map(r => { const res = resolveScreen(brand, r); return res ? toItem({ ...res, ...r }) : null; })
+    .filter(Boolean).filter(it => groupsOfItem(it).includes(ctx.group))
+    .sort((a, b) => String(a.store_no || '').localeCompare(String(b.store_no || ''), undefined, { numeric: true }) || String(a.store_name || '').localeCompare(String(b.store_name || '')));
+}
+async function findExisting(ctx) {
+  if (ctx.mode !== 'draft') return [];
+  const { data } = await S.sb.from(T.reports).select('id,done_date,reporter,n_total').eq('media_norm', ctx.media_norm).eq('group_name', ctx.group).order('created_at', { ascending: false }).limit(5);
+  return data || [];
+}
+
+async function openVerify(ctx) {
+  ctx.form = {
+    brand: ctx.brand, media_name: ctx.media_name, received: ctx.received || '', done: ctx.done || todayStr(),
+    reporter: ctx.reporter || localStorage.getItem('dr_reporter') || '', merge: ''
+  };
+  ctx.existing = await findExisting(ctx);
+  const el = openModal('', true); ctx.el = el;
+  verifyShell(ctx); paintRows(ctx);
+  el.addEventListener('click', e => verifyClick(ctx, e));
+  el.addEventListener('input', e => verifyInput(ctx, e));
+  el.addEventListener('change', e => verifyInput(ctx, e));
+  return new Promise(res => { ctx.resolve = res; });
+}
+function closeVerify(ctx, result) { ctx.el.remove(); ctx.resolve(result); }
+
+function verifyShell(ctx) {
+  const f = ctx.form, tagsOn = brandUsesTags(f.brand);
+  const ex = ctx.existing.length ? `<div class="note">⚠ สื่อนี้ (กลุ่ม ${esc(ctx.group)}) เคยทำรีพอร์ตแล้ว —
+      <select data-f="merge"><option value="">สร้างรีพอร์ตใหม่แยกต่างหาก</option>${ctx.existing.map(r => `<option value="${r.id}">รวมเข้ากับรีพอร์ตวันที่ ${fmtDay(r.done_date)} (${esc(r.reporter || '-')}, ${r.n_total} จอ)</option>`).join('')}</select></div>` : '';
+  ctx.el.querySelector('.modal').innerHTML = `
+  <div class="modal-head"><h3>${esc(ctx.title)} <span class="badge">${esc(ctx.group)}</span></h3><button class="btn sm" data-a="close">✕</button></div>
+  <div class="modal-body">
+    <div class="grid">
+      <label class="f">แบรนด์<select data-f="brand">${brandList().map(b => `<option ${b === f.brand ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>
+      <label class="f">ชื่อสื่อ<input type="text" data-f="media_name" value="${esc(f.media_name)}"></label>
+      <label class="f">วันที่รับสื่อ<input type="date" data-f="received" value="${esc(f.received)}"></label>
+      <label class="f">วันที่เสร็จ<input type="date" data-f="done" value="${esc(f.done)}"></label>
+      <label class="f">ผู้รายงาน<input type="text" data-f="reporter" list="dl-rep" value="${esc(f.reporter)}"><datalist id="dl-rep">${splitList(S.settings.reporters).map(r => `<option value="${esc(r)}">`).join('')}</datalist></label>
+    </div>
+    ${ex}
+    <div id="vSummary" style="margin:10px 0"></div>
+    <div class="tools">
+      <label><input type="checkbox" data-a="selall"> เลือกทั้งหมด</label>
+      <span>Shelf <input type="text" id="bulkShelf" size="10" placeholder="เช่น Mix"></span><button class="btn sm" data-a="setShelf">ตั้งให้ที่เลือก</button>
+      <span>ประเภทจอ <select id="bulkType"><option value="">— ไม่เปลี่ยน —</option>${SCREEN_TYPES.map(t => `<option>${esc(t)}</option>`).join('')}</select></span>
+      ${tagsOn ? `<select id="bulkTag"><option value="">ป้าย: ไม่เปลี่ยน</option><option value="WW">WW</option><option value="Branding">Branding</option><option value="WW,Branding">WW + Branding</option><option value="-">ไม่มีป้าย</option></select>` : ''}
+      <button class="btn sm" data-a="setType">ตั้งให้ที่เลือก</button>
+      <span>ผล</span><button class="btn sm" data-a="setOk">✓ สำเร็จ</button><button class="btn sm" data-a="setFail">✗ ไม่สำเร็จ</button><button class="btn sm" data-a="setNone">ล้างผล</button>
+      <button class="btn sm danger" data-a="remove">ลบที่เลือกออก…</button>
+    </div>
+    <div class="tw"><table><thead><tr><th></th><th>No.</th><th>ชื่อสาขา / จอ</th><th>จังหวัด</th><th>Device ID</th><th>ประเภทจอ</th><th>Shelf</th>${tagsOn ? '<th>ป้าย</th>' : ''}<th class="c">ผล</th></tr></thead><tbody id="vBody"></tbody></table></div>
+  </div>
+  <div class="modal-foot"><span class="muted" id="vFoot" style="flex:1"></span><button class="btn" data-a="close">ปิด (เก็บร่างไว้ก่อน)</button><button class="btn primary" data-a="save">บันทึกรีพอร์ต</button></div>`;
+}
+
+function paintRows(ctx) {
+  const tagsOn = brandUsesTags(ctx.form.brand);
+  const body = $('#vBody', ctx.el); let ok = 0, fail = 0, none = 0, inf = 0, moved = 0, total = 0;
+  const html = [];
+  ctx.items.forEach((it, i) => {
+    if (it.removed) return;
+    const gs = groupsOfItem(it), mv = !gs.includes(ctx.group);
+    if (mv) moved++; else { total++; if (it.result === 'ok') ok++; else if (it.result === 'fail') fail++; else none++; }
+    if (it.inferred) inf++;
+    html.push(`<tr class="${mv ? 'dim' : ''}"><td><input type="checkbox" data-i="${i}" data-k="sel" ${it.sel ? 'checked' : ''}></td>
+      <td>${esc(it.store_no)}</td>
+      <td>${esc(it.store_name)} ${it.inferred ? '<span class="badge warn">อนุมาน</span>' : ''}${it.isNew && !it.inferred ? '<span class="badge gray">เพิ่มเข้ารายชื่อ</span>' : ''}${mv ? `<span class="badge warn">ย้ายไป: ${esc(gs.join(', '))}</span>` : ''}</td>
+      <td>${esc(it.province)}</td><td class="mono">${esc(it.device_id)}</td><td>${esc(it.screen_type)}</td><td>${esc(it.shelf)}</td>
+      ${tagsOn ? `<td>${esc(it.branch_tags.join(' + '))}</td>` : ''}
+      <td class="c" style="white-space:nowrap"><button class="tick ${it.result === 'ok' ? 'ok' : ''}" data-a="tk" data-i="${i}" data-v="ok">✓</button> <button class="tick ${it.result === 'fail' ? 'bad' : ''}" data-a="tk" data-i="${i}" data-v="fail">✗</button></td></tr>`);
+  });
+  body.innerHTML = html.join('') || `<tr><td colspan="9" class="muted">ไม่มีจอ</td></tr>`;
+  const shelf = shelfSummary(ctx.items.filter(i => !i.removed && groupsOfItem(i).includes(ctx.group)).map(i => ({ shelf: i.shelf })));
+  $('#vSummary', ctx.el).innerHTML = `<b>${total}</b> จอ · <span class="badge ok">สำเร็จ ${ok}</span> <span class="badge bad">ไม่สำเร็จ ${fail}</span> ${none ? `<span class="badge gray">ยังไม่ติ๊ก ${none}</span>` : ''}
+    ${inf ? `<span class="badge warn">${inf} Device ไม่อยู่ในรายชื่อ — นับเป็น ${esc(String(S.settings.unknown_device_rule || '').replace('|', ' '))} (ตรวจแล้วกดบันทึก = จำไว้)</span>` : ''}
+    ${moved ? `<span class="badge warn">${moved} จอย้ายไปกลุ่มอื่น (จะไม่อยู่ในรีพอร์ตนี้)</span>` : ''}
+    <div class="muted">${esc(shelf)}</div>`;
+  $('#vFoot', ctx.el).textContent = ctx.mode === 'draft' ? `ส่งครั้งแรก ${bkkDateTime(ctx.first)} · ล่าสุด ${bkkDateTime(ctx.last)}` : '';
+}
+
+function verifyInput(ctx, e) {
+  const t = e.target;
+  if (t.dataset.f) {
+    const k = t.dataset.f; ctx.form[k] = t.value;
+    if (k === 'brand' && e.type === 'change') {
+      ctx.items = ctx.rebuild(t.value); verifyShell(ctx); paintRows(ctx);
+      toast('เปลี่ยนแบรนด์ — โหลดรายการจอใหม่ตามรายชื่อของแบรนด์นี้');
+    }
+  } else if (t.dataset.k === 'sel') {
+    ctx.items[+t.dataset.i].sel = t.checked;
+  }
+}
+function selected(ctx) { return ctx.items.filter(i => i.sel && !i.removed); }
+function verifyClick(ctx, e) {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'close') return closeVerify(ctx, false);
+  if (a === 'save') return saveVerify(ctx, b);
+  if (a === 'selall') { const on = b.checked; ctx.items.forEach(i => { if (!i.removed) i.sel = on; }); return paintRows(ctx); }
+  if (a === 'tk') { const it = ctx.items[+b.dataset.i], v = b.dataset.v; it.result = it.result === v ? null : v; return paintRows(ctx); }
+  if (a === 'setOk' || a === 'setFail' || a === 'setNone') { selected(ctx).forEach(i => { i.result = a === 'setOk' ? 'ok' : a === 'setFail' ? 'fail' : null; }); return paintRows(ctx); }
+  if (a === 'setShelf') {
+    const v = $('#bulkShelf', ctx.el).value.trim(); const s = selected(ctx);
+    if (!s.length) return toast('ติ๊กเลือกจอก่อน', 'bad');
+    s.forEach(i => { i.shelf = v; i.dirty = true; }); return paintRows(ctx);
+  }
+  if (a === 'setType') {
+    const s = selected(ctx); if (!s.length) return toast('ติ๊กเลือกจอก่อน', 'bad');
+    applyType(ctx, s, $('#bulkType', ctx.el).value, $('#bulkTag', ctx.el) ? $('#bulkTag', ctx.el).value : ''); return paintRows(ctx);
+  }
+  if (a === 'remove') return removeSelected(ctx);
+}
+function applyType(ctx, items, type, tag) {
+  items.forEach(i => {
+    if (type) i.screen_type = type;
+    if (tag === '-') i.branch_tags = []; else if (tag) i.branch_tags = tag.split(',');
+    i.dirty = true;
+  });
+}
+async function removeSelected(ctx) {
+  const s = selected(ctx); if (!s.length) return toast('ติ๊กเลือกจอก่อน', 'bad');
+  const tagsOn = brandUsesTags(ctx.form.brand);
+  const el = openModal(`<div class="modal-head"><h3>ลบ ${s.length} จอ ออกจากรีพอร์ตนี้</h3></div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px">
+      <label><input type="radio" name="rm" value="exclude" checked> <b>ยกเว้นถาวร</b> — ไม่ใช่จอที่ต้องทำรีพอร์ต (เช่น Highlight Stand / Demo) ครั้งต่อไประบบข้ามให้เลย</label>
+      <label><input type="radio" name="rm" value="move"> <b>ย้ายเป็นประเภทอื่น</b> — จำไว้ว่า Device นี้เป็นประเภท:
+        <select id="rmType">${SCREEN_TYPES.map(t => `<option>${esc(t)}</option>`).join('')}</select>
+        ${tagsOn ? `<select id="rmTag"><option value="-">ไม่มีป้าย</option><option value="WW">WW</option><option value="Branding">Branding</option><option value="WW,Branding">WW + Branding</option></select>` : ''}</label>
+      <label><input type="radio" name="rm" value="once"> <b>ครั้งนี้ครั้งเดียว</b> — ไม่ต้องจำ</label>
+    </div>
+    <div class="modal-foot"><button class="btn" data-x="no">ยกเลิก</button><button class="btn primary" data-x="ok">ตกลง</button></div>`);
+  el.addEventListener('click', e => {
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'ok') {
+      const mode = $('input[name=rm]:checked', el).value;
+      if (mode === 'move') applyType(ctx, s, $('#rmType', el).value, $('#rmTag', el) ? $('#rmTag', el).value : '-');
+      else s.forEach(i => { i.removed = { mode }; i.sel = false; });
+      paintRows(ctx);
+    }
+    el.remove();
+  });
+}
+
+/* ---------- บันทึก ---------- */
+async function recount(reportId) {
+  const rows = await fetchAll((a, b) => S.sb.from(T.rs).select('result').eq('report_id', reportId).range(a, b));
+  const ok = rows.filter(r => r.result === 'ok').length, fail = rows.filter(r => r.result === 'fail').length;
+  must(await S.sb.from(T.reports).update({ n_total: rows.length, n_ok: ok, n_fail: fail, updated_at: new Date().toISOString() }).eq('id', reportId));
+}
+async function saveVerify(ctx, btn) {
+  const f = ctx.form, brand = f.brand, sb = S.sb;
+  if (!f.media_name.trim()) return toast('กรอกชื่อสื่อ', 'bad');
+  if (!f.done) return toast('เลือกวันที่เสร็จ', 'bad');
+  const live = ctx.items.filter(i => !i.removed);
+  const inGroup = live.filter(i => groupsOfItem(i).includes(ctx.group));
+  if (!inGroup.length) return toast('ไม่มีจอในรีพอร์ตนี้', 'bad');
+  if (!f.received && !(await confirmBox('ยังไม่ได้ใส่วันที่รับสื่อ บันทึกต่อไหม?'))) return;
+  btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  try {
+    const now = new Date().toISOString();
+    // 1) จอ: เพิ่ม/แก้ตามที่ตรวจแล้ว = "จำ" ไว้
+    const mk = it => ({
+      brand, device_id: it.device_id, device_name: it.device_name, store_no: it.store_no, store_name: it.store_name, province: it.province,
+      screen_type: it.screen_type, shelf: it.shelf, branch_tags: it.branch_tags, res: it.res, status: it.status || 'Online', excluded: false, updated_at: now
+    });
+    const newRows = live.filter(i => i.isNew && i.device_id).map(i => ({ ...mk(i), source: 'auto' }));
+    const oldRows = live.filter(i => !i.isNew && i.dirty && i.device_id).map(mk);
+    const idByDev = {};
+    if (newRows.length) must(await sb.from(T.screens).upsert(newRows, { onConflict: 'brand,device_id' }).select('id,device_id')).forEach(r => { idByDev[r.device_id] = r.id; });
+    if (oldRows.length) must(await sb.from(T.screens).upsert(oldRows, { onConflict: 'brand,device_id' }).select('id,device_id')).forEach(r => { idByDev[r.device_id] = r.id; });
+    for (const it of live.filter(i => !i.isNew && i.dirty && !i.device_id && i.screen_id)) {
+      must(await sb.from(T.screens).update(mk(it)).eq('id', it.screen_id));
+    }
+    // ยกเว้นถาวร
+    const exIds = ctx.items.filter(i => i.removed && i.removed.mode === 'exclude');
+    const exOld = exIds.filter(i => i.screen_id && !i.isNew).map(i => i.screen_id);
+    if (exOld.length) must(await sb.from(T.screens).update({ excluded: true, updated_at: now }).in('id', exOld));
+    const exNew = exIds.filter(i => (i.isNew || !i.screen_id) && i.device_id).map(i => ({ ...mk(i), excluded: true, source: 'auto' }));
+    if (exNew.length) must(await sb.from(T.screens).upsert(exNew, { onConflict: 'brand,device_id' }));
+
+    // 2) รีพอร์ต
+    let reportId = f.merge;
+    if (reportId) {
+      const cur = must(await sb.from(T.reports).select('done_date').eq('id', reportId).single());
+      const upd = { updated_at: now }; if (!cur.done_date || f.done > cur.done_date) upd.done_date = f.done;
+      must(await sb.from(T.reports).update(upd).eq('id', reportId));
+    } else {
+      const rep = must(await sb.from(T.reports).insert({
+        brand, media_name: f.media_name.trim(), group_name: ctx.group, received_date: f.received || null, done_date: f.done,
+        reporter: f.reporter.trim() || null, source: ctx.mode === 'draft' ? 'auto' : 'manual'
+      }).select('id').single());
+      reportId = rep.id;
+    }
+    const rows = inGroup.map((it, ix) => ({
+      report_id: reportId, screen_id: idByDev[it.device_id] || it.screen_id || null, device_id: it.device_id || null, store_no: it.store_no, store_name: it.store_name,
+      province: it.province, screen_type: it.screen_type, shelf: it.shelf, branch_tags: it.branch_tags, res: it.res, status: it.status, result: it.result, sort_no: ix + 1
+    }));
+    await chunked(rows.filter(r => r.device_id), 500, async part => must(await sb.from(T.rs).upsert(part, { onConflict: 'report_id,device_id' })));
+    await chunked(rows.filter(r => !r.device_id), 500, async part => must(await sb.from(T.rs).insert(part)));
+    await recount(reportId);
+
+    // 3) ทำเครื่องหมายว่าใช้แล้ว (เฉพาะร่างจาก Log)
+    if (ctx.mode === 'draft') {
+      const used = inGroup.filter(i => i.device_id).map(i => i.device_id);
+      if (used.length) await chunked(used, 300, async part => must(await sb.rpc('dr_mark_sends', { p_media_norm: ctx.media_norm, p_device_ids: part, p_group: ctx.group, p_value: reportId })));
+      const gone = ctx.items.filter(i => i.removed && i.device_id).map(i => i.device_id);
+      if (gone.length) await chunked(gone, 300, async part => must(await sb.rpc('dr_mark_sends', { p_media_norm: ctx.media_norm, p_device_ids: part, p_group: ctx.group, p_value: 'dismissed' })));
+    }
+    if (f.reporter.trim()) localStorage.setItem('dr_reporter', f.reporter.trim());
+    await Promise.all([loadScreens(), loadSends()]);
+    toast('บันทึกรีพอร์ตแล้ว');
+    closeVerify(ctx, true);
+    renderNav(); go(S.view);
+  } catch (e) {
+    console.error(e); toast('บันทึกไม่สำเร็จ: ' + errMsg(e), 'bad');
+    btn.disabled = false; btn.textContent = 'บันทึกรีพอร์ต';
+  }
+}
+
+/* ---------- เปิดร่างจาก Log ---------- */
+function openDraft(d) {
+  const raw = d.list.map(x => ({ device_id: x.device_id, device_name: x.device_name, ok: x.ok }));
+  const ctx = {
+    mode: 'draft', title: 'ตรวจร่างรีพอร์ต: ' + d.media_name, brand: d.brand, media_name: d.media_name, media_norm: d.media_norm, group: d.group,
+    done: bkkDate(d.list.reduce((m, x) => (x.done_time > m ? x.done_time : m), d.list[0].done_time)), first: d.first, last: d.last, raw
+  };
+  ctx.rebuild = draftRebuild(ctx);
+  ctx.items = ctx.rebuild(d.brand);
+  return openVerify(ctx);
+}
+
+/* ---------- สร้างรีพอร์ตเอง ---------- */
+function openManualCreate() {
+  const groups = allGroups();
+  const el = openModal(`<div class="modal-head"><h3>สร้างรีพอร์ตเอง</h3><button class="btn sm" data-x="no">✕</button></div>
+    <div class="modal-body"><div class="grid">
+      <label class="f">แบรนด์<select id="mcBrand">${brandList().map(b => `<option>${esc(b)}</option>`).join('')}</select></label>
+      <label class="f">ชื่อสื่อ<input type="text" id="mcMedia"></label>
+      <label class="f">วันที่รับสื่อ<input type="date" id="mcRecv"></label>
+      <label class="f">วันที่เสร็จ<input type="date" id="mcDone" value="${todayStr()}"></label>
+      <label class="f">ผู้รายงาน<input type="text" id="mcRep" value="${esc(localStorage.getItem('dr_reporter') || '')}"></label>
+    </div>
+    <p class="muted" style="margin-bottom:4px">เลือกกลุ่มรีพอร์ต (1 กลุ่ม = 1 รีพอร์ต ระบบติ๊กสาขาทั้งกลุ่มให้ก่อน แล้วค่อยแก้ในหน้าตรวจ)</p>
+    <div class="row">${groups.map(g => `<label><input type="checkbox" class="mcG" value="${esc(g)}"> ${esc(g)}</label>`).join('')}</div></div>
+    <div class="modal-foot"><button class="btn" data-x="no">ยกเลิก</button><button class="btn primary" data-x="ok">ถัดไป</button></div>`);
+  el.addEventListener('click', async e => {
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'no') return el.remove();
+    const brand = $('#mcBrand', el).value, media = $('#mcMedia', el).value.trim(), gs = $$('.mcG:checked', el).map(c => c.value);
+    if (!media) return toast('กรอกชื่อสื่อ', 'bad');
+    if (!gs.length) return toast('เลือกกลุ่มอย่างน้อย 1 กลุ่ม', 'bad');
+    const base = { recv: $('#mcRecv', el).value, done: $('#mcDone', el).value, rep: $('#mcRep', el).value };
+    el.remove();
+    for (const g of gs) {
+      const ctx = { mode: 'manual', title: 'สร้างรีพอร์ต: ' + media, brand, media_name: media, group: g, received: base.recv, done: base.done, reporter: base.rep };
+      ctx.rebuild = b => rosterItems(b, g); ctx.items = ctx.rebuild(brand);
+      if (!ctx.items.length) { toast(`กลุ่ม ${g}: ยังไม่มีจอในรายชื่อของแบรนด์ ${brand}`, 'bad'); continue; }
+      await openVerify(ctx);
+    }
+  });
+}
+/* =====================================================================
+   ส่วน C: หน้าจอ (ร่าง / รายการรีพอร์ต / รายละเอียด / ส่งออก Excel)
+   ===================================================================== */
+function renderNav() {
+  const n = S.drafts.length || buildDrafts().length;
+  const warn = usageRatio() > 0.7;
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) =>
+    `<button class="${S.view === k ? 'on' : ''}" data-v="${k}">${v}${k === 'drafts' && n ? `<span class="cnt">${n}</span>` : ''}${k === 'settings' && warn ? '<span class="dot"></span>' : ''}</button>`).join('');
+}
+function go(v) {
+  S.view = v; renderNav();
+  const main = $('#main'); main.onclick = null; main.oninput = null; main.onchange = null;
+  ({ drafts: viewDrafts, reports: viewReports, screens: viewScreens, stores: viewStores, settings: viewSettings })[v]();
+}
+
+/* ---------- ร่างรอยืนยัน ---------- */
+function viewDrafts() {
+  const main = $('#main'); S.drafts = buildDrafts(); renderNav();
+  const card = (d, i) => {
+    const ok = d.list.filter(x => x.ok).length, bad = d.list.length - ok, inf = d.list.filter(x => x.inferred).length;
+    return `<div class="card"><h3>${esc(d.media_name)}</h3>
+      <div class="row" style="margin-bottom:8px"><span class="badge">${esc(d.group)}</span><span class="badge gray">${esc(d.brand)}</span>
+        ${d.closed ? '<span class="badge ok">ปิดรอบแล้ว</span>' : '<span class="badge warn">กำลังรับข้อมูล…</span>'}</div>
+      <div class="kv"><b>จำนวนจอ</b><span>${d.list.length} จอ (สำเร็จ ${ok}${bad ? `, <span style="color:var(--bad)">ไม่สำเร็จ ${bad}</span>` : ''})</span>
+        <b>ช่วงเวลาส่ง</b><span>${bkkDateTime(d.first)} – ${bkkDateTime(d.last)}</span>
+        <b>Shelf</b><span>${esc(shelfSummary(d.list))}</span></div>
+      ${inf ? `<div class="note">${inf} Device ไม่อยู่ในรายชื่อ — นับเป็น ${esc(String(S.settings.unknown_device_rule || '').replace('|', ' '))} ชั่วคราว ตรวจก่อนบันทึก</div>` : ''}
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-a="open" data-i="${i}">ตรวจ / บันทึก</button><button class="btn sm danger" data-a="skip" data-i="${i}">ไม่ทำรีพอร์ต</button></div></div>`;
+  };
+  main.innerHTML = `<div class="bar"><h2>ร่างรอยืนยัน</h2><span class="muted">สร้างจากหน้า Log ของ HD-LED อัตโนมัติ — ตรวจแล้วกดบันทึกเท่านั้นถึงจะเข้ารีพอร์ต</span><span class="sp"></span>
+    <button class="btn" data-a="refresh">รีเฟรช</button><button class="btn primary" data-a="new">+ สร้างรีพอร์ตเอง</button></div>
+    <div class="cards">${S.drafts.map(card).join('') || '<div class="card muted">ยังไม่มีร่าง — เมื่อสคริปต์อ่านหน้า Log ได้งานที่ Completed ร่างจะขึ้นที่นี่</div>'}</div>`;
+  main.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, d = S.drafts[+b.dataset.i];
+    if (a === 'new') return openManualCreate();
+    if (a === 'refresh') { b.disabled = true; await Promise.all([loadSends(), loadScreens()]); return viewDrafts(); }
+    if (a === 'open') { await openDraft(d); return; }
+    if (a === 'skip') {
+      if (!(await confirmBox(`ไม่ทำรีพอร์ต "${d.media_name}" (${d.group}) ใช่ไหม?\nร่างนี้จะหายไป`, 'ไม่ทำรีพอร์ต', true))) return;
+      try {
+        await chunked(d.list.map(x => x.device_id), 300, async part => must(await S.sb.rpc('dr_mark_sends', { p_media_norm: d.media_norm, p_device_ids: part, p_group: d.group, p_value: 'dismissed' })));
+        await loadSends(); viewDrafts();
+      } catch (er) { toast(errMsg(er), 'bad'); }
+    }
+  };
+}
+
+/* ---------- รายการรีพอร์ต ---------- */
+function viewReports() {
+  const main = $('#main'), f = S.rf || (S.rf = { brand: '', group: '', from: '', to: '', q: '' });
+  main.innerHTML = `<div class="bar"><h2>รายการรีพอร์ต</h2><span class="sp"></span><button class="btn primary" data-a="new">+ สร้างรีพอร์ตเอง</button></div>
+    <div class="grid" style="margin-bottom:10px">
+      <label class="f">แบรนด์<select data-f="brand"><option value="">ทั้งหมด</option>${brandList().map(b => `<option ${b === f.brand ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>
+      <label class="f">กลุ่ม<select data-f="group"><option value="">ทั้งหมด</option>${allGroups().map(g => `<option ${g === f.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+      <label class="f">วันที่เสร็จ ตั้งแต่<input type="date" data-f="from" value="${esc(f.from)}"></label>
+      <label class="f">ถึง<input type="date" data-f="to" value="${esc(f.to)}"></label>
+      <label class="f">ค้นหา (สื่อ / ผู้รายงาน)<input type="search" data-f="q" value="${esc(f.q)}"></label></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn" data-a="exp">ส่งออก Excel (ที่เลือก)</button><button class="btn danger" data-a="del">ลบที่เลือก</button><span class="muted" id="rInfo"></span></div>
+    <div class="tw"><table><thead><tr><th><input type="checkbox" data-a="all"></th><th>วันที่เสร็จ</th><th>แบรนด์</th><th>สื่อ</th><th>กลุ่ม</th><th>ผู้รายงาน</th><th class="c">จอ</th><th class="c">สำเร็จ</th><th class="c">ไม่สำเร็จ</th><th></th></tr></thead><tbody id="rBody"><tr><td colspan="10" class="muted">กำลังโหลด…</td></tr></tbody></table></div>`;
+  let timer;
+  main.oninput = main.onchange = e => {
+    const k = e.target.dataset.f; if (!k) return; f[k] = e.target.value;
+    clearTimeout(timer); timer = setTimeout(loadReportList, e.target.type === 'search' ? 400 : 0);
+  };
+  main.onclick = async e => {
+    const b = e.target.closest('[data-a]'), tr = e.target.closest('tr[data-id]');
+    if (b) {
+      const a = b.dataset.a;
+      if (a === 'new') return openManualCreate();
+      if (a === 'all') { $$('.rsel', main).forEach(c => { c.checked = b.checked; }); return; }
+      const ids = $$('.rsel:checked', main).map(c => c.value);
+      if (a === 'exp') { if (!ids.length) return toast('ติ๊กเลือกรีพอร์ตก่อน', 'bad'); return exportReports(ids); }
+      if (a === 'del') {
+        if (!ids.length) return toast('ติ๊กเลือกรีพอร์ตก่อน', 'bad');
+        if (!(await confirmBox(`ลบ ${ids.length} รีพอร์ต?\nลบแล้วกู้คืนไม่ได้ (แนะนำให้ส่งออก Excel เก็บไว้ก่อน)`, 'ลบ', true))) return;
+        try { must(await S.sb.from(T.reports).delete().in('id', ids)); toast('ลบแล้ว'); loadReportList(); loadUsage().then(renderNav); } catch (er) { toast(errMsg(er), 'bad'); }
+      }
+      return;
+    }
+    if (tr && !e.target.closest('input')) openReportDetail(tr.dataset.id);
+  };
+  loadReportList();
+}
+async function loadReportList() {
+  const f = S.rf, body = $('#rBody'); if (!body) return;
+  try {
+    let q = S.sb.from(T.reports).select('*').order('done_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(500);
+    if (f.brand) q = q.eq('brand', f.brand); if (f.group) q = q.eq('group_name', f.group);
+    if (f.from) q = q.gte('done_date', f.from); if (f.to) q = q.lte('done_date', f.to);
+    const s = f.q.replace(/[,()%*]/g, ' ').trim(); if (s) q = q.or(`media_name.ilike.%${s}%,reporter.ilike.%${s}%`);
+    const rows = must(await q);
+    body.innerHTML = rows.map(r => `<tr data-id="${r.id}" style="cursor:pointer"><td><input type="checkbox" class="rsel" value="${r.id}"></td><td>${fmtDay(r.done_date)}</td><td>${esc(r.brand)}</td>
+      <td>${esc(r.media_name)} ${r.source === 'auto' ? '<span class="badge gray">จาก Log</span>' : ''}</td><td><span class="badge">${esc(r.group_name)}</span></td><td>${esc(r.reporter || '')}</td>
+      <td class="c">${r.n_total}</td><td class="c">${r.n_ok}</td><td class="c" style="color:${r.n_fail ? 'var(--bad)' : 'inherit'}">${r.n_fail}</td><td>›</td></tr>`).join('') || '<tr><td colspan="10" class="muted">ไม่พบรีพอร์ต</td></tr>';
+    $('#rInfo').textContent = rows.length >= 500 ? 'แสดง 500 รายการล่าสุด — กรองวันที่เพื่อดูเพิ่ม' : `${rows.length} รายการ`;
+  } catch (e) { body.innerHTML = `<tr><td colspan="10" style="color:var(--bad)">โหลดไม่สำเร็จ: ${esc(errMsg(e))}</td></tr>`; }
+}
+
+/* ---------- รายละเอียดรีพอร์ต ---------- */
+async function openReportDetail(id) {
+  let rep, rows;
+  try {
+    rep = must(await S.sb.from(T.reports).select('*').eq('id', id).single());
+    rows = await fetchAll((a, b) => S.sb.from(T.rs).select('*').eq('report_id', id).order('sort_no').range(a, b));
+  } catch (e) { return toast(errMsg(e), 'bad'); }
+  const st = { rep, rows, edit: false, form: { ...rep }, del: new Set(), changed: new Set() };
+  const el = openModal('', true);
+  const tagsOn = () => brandUsesTags(rep.brand);
+  const paint = () => {
+    const { form, edit } = st, ok = st.rows.filter(r => r.result === 'ok').length, fail = st.rows.filter(r => r.result === 'fail').length;
+    el.querySelector('.modal').innerHTML = `
+    <div class="modal-head"><h3>${esc(rep.media_name)} <span class="badge">${esc(rep.group_name)}</span> <span class="badge gray">${esc(rep.brand)}</span></h3><button class="btn sm" data-a="close">✕</button></div>
+    <div class="modal-body">
+      ${edit ? `<div class="grid"><label class="f">ชื่อสื่อ<input type="text" data-f="media_name" value="${esc(form.media_name)}"></label>
+        <label class="f">วันที่รับสื่อ<input type="date" data-f="received_date" value="${esc(form.received_date || '')}"></label>
+        <label class="f">วันที่เสร็จ<input type="date" data-f="done_date" value="${esc(form.done_date || '')}"></label>
+        <label class="f">ผู้รายงาน<input type="text" data-f="reporter" value="${esc(form.reporter || '')}"></label></div>
+        <div class="note">โหมดแก้ไข — การเปลี่ยนแปลงจะบันทึกเมื่อกด "บันทึกการแก้ไข" และมีข้อความให้ยืนยันอีกครั้ง</div>`
+        : `<div class="kv"><b>วันที่รับสื่อ</b><span>${fmtDay(rep.received_date)}</span><b>วันที่เสร็จ</b><span>${fmtDay(rep.done_date)}</span><b>ผู้รายงาน</b><span>${esc(rep.reporter || '-')}</span>
+        <b>สรุป</b><span>${st.rows.length} จอ · สำเร็จ ${ok} · ไม่สำเร็จ ${fail}</span></div>`}
+      <div class="row" style="margin:10px 0">${edit ? `<button class="btn" data-a="addrows">+ เพิ่มจอจากรายชื่อ</button><button class="btn danger" data-a="delrows">ลบแถวที่ติ๊ก</button>` : ''}</div>
+      <div class="tw"><table><thead><tr>${edit ? '<th></th>' : ''}<th>No.</th><th>ชื่อสาขา</th><th>จังหวัด</th><th>Device ID</th><th>ประเภทจอ</th><th>Shelf</th>${tagsOn() ? '<th>ป้าย</th>' : ''}<th class="c">ผล</th><th>หมายเหตุ</th></tr></thead><tbody>
+      ${st.rows.map((r, i) => st.del.has(r.id) ? '' : `<tr>${edit ? `<td><input type="checkbox" data-k="dsel" data-i="${i}"></td>` : ''}<td>${esc(r.store_no)}</td><td>${esc(r.store_name)}</td><td>${esc(r.province)}</td><td class="mono">${esc(r.device_id)}</td><td>${esc(r.screen_type)}</td><td>${esc(r.shelf)}</td>${tagsOn() ? `<td>${esc((r.branch_tags || []).join(' + '))}</td>` : ''}
+        <td class="c" style="white-space:nowrap">${edit ? `<button class="tick ${r.result === 'ok' ? 'ok' : ''}" data-a="tk" data-i="${i}" data-v="ok">✓</button> <button class="tick ${r.result === 'fail' ? 'bad' : ''}" data-a="tk" data-i="${i}" data-v="fail">✗</button>` : (r.result === 'ok' ? '<span class="badge ok">✓</span>' : r.result === 'fail' ? '<span class="badge bad">✗</span>' : '-')}</td>
+        <td>${edit ? `<input type="text" data-k="note" data-i="${i}" value="${esc(r.note || '')}" size="14">` : esc(r.note || '')}</td></tr>`).join('')}
+      </tbody></table></div></div>
+    <div class="modal-foot">${edit ? `<button class="btn" data-a="cancel">ยกเลิกการแก้ไข</button><button class="btn primary" data-a="saveedit">บันทึกการแก้ไข</button>`
+        : `<button class="btn danger" data-a="delrep" style="margin-right:auto">ลบรีพอร์ต</button><button class="btn" data-a="edit">แก้ไข</button><button class="btn primary" data-a="export">ส่งออก Excel</button>`}</div>`;
+  };
+  paint();
+  const reload = async () => { await loadReportList(); };
+  el.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.f) st.form[t.dataset.f] = t.value;
+    else if (t.dataset.k === 'note') { const r = st.rows[+t.dataset.i]; r.note = t.value; st.changed.add(r.id); }
+  });
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'close') return el.remove();
+    if (a === 'edit') { st.edit = true; return paint(); }
+    if (a === 'cancel') { st.rows = await fetchAll((x, y) => S.sb.from(T.rs).select('*').eq('report_id', id).order('sort_no').range(x, y)); st.form = { ...rep }; st.del.clear(); st.changed.clear(); st.edit = false; return paint(); }
+    if (a === 'tk') { const r = st.rows[+b.dataset.i]; r.result = r.result === b.dataset.v ? null : b.dataset.v; st.changed.add(r.id); return paint(); }
+    if (a === 'delrows') { $$('[data-k=dsel]:checked', el).forEach(c => st.del.add(st.rows[+c.dataset.i].id)); return paint(); }
+    if (a === 'export') return exportReports([id]);
+    if (a === 'delrep') {
+      if (!(await confirmBox('ลบรีพอร์ตนี้ทั้งฉบับ? กู้คืนไม่ได้', 'ลบ', true))) return;
+      try { must(await S.sb.from(T.reports).delete().eq('id', id)); el.remove(); toast('ลบแล้ว'); reload(); } catch (er) { toast(errMsg(er), 'bad'); } return;
+    }
+    if (a === 'addrows') return addRowsDialog(st, paint);
+    if (a === 'saveedit') {
+      if (!(await confirmBox('ยืนยันบันทึกการแก้ไขรีพอร์ตนี้?\nข้อมูลเดิมจะถูกแทนที่'))) return;
+      b.disabled = true;
+      try {
+        const now = new Date().toISOString(), f = st.form;
+        must(await S.sb.from(T.reports).update({ media_name: f.media_name, received_date: f.received_date || null, done_date: f.done_date || null, reporter: f.reporter || null, updated_at: now }).eq('id', id));
+        if (st.del.size) must(await S.sb.from(T.rs).delete().in('id', [...st.del]));
+        const upd = st.rows.filter(r => st.changed.has(r.id) && !st.del.has(r.id) && !r._new).map(r => ({ id: r.id, report_id: id, result: r.result, note: r.note || null }));
+        await chunked(upd, 500, async part => must(await S.sb.from(T.rs).upsert(part, { onConflict: 'id' })));
+        const fresh = st.rows.filter(r => r._new && !st.del.has(r.id)).map(({ _new, id: _id, ...rest }) => ({ ...rest, report_id: id }));
+        await chunked(fresh, 500, async part => must(await S.sb.from(T.rs).insert(part)));
+        await recount(id); toast('บันทึกการแก้ไขแล้ว'); el.remove(); reload(); loadUsage().then(renderNav);
+      } catch (er) { toast('บันทึกไม่สำเร็จ: ' + errMsg(er), 'bad'); b.disabled = false; }
+    }
+  });
+}
+function addRowsDialog(st, repaint) {
+  const rep = st.rep, have = new Set(st.rows.map(r => r.device_id || r.store_name));
+  const cand = rosterItems(rep.brand, rep.group_name).filter(i => !have.has(i.device_id || i.store_name));
+  const el = openModal(`<div class="modal-head"><h3>เพิ่มจอเข้ารีพอร์ต</h3></div><div class="modal-body">
+    ${cand.length ? `<label><input type="checkbox" id="adAll"> เลือกทั้งหมด (${cand.length})</label><div class="tw" style="max-height:50vh;overflow:auto;margin-top:8px"><table><tbody>${cand.map((c, i) => `<tr><td><input type="checkbox" class="adC" value="${i}"></td><td>${esc(c.store_no)}</td><td>${esc(c.store_name)}</td><td class="mono">${esc(c.device_id)}</td><td>${esc(c.shelf)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">ไม่มีจอเหลือในรายชื่อของกลุ่มนี้</p>'}</div>
+    <div class="modal-foot"><button class="btn" data-x="no">ยกเลิก</button><button class="btn primary" data-x="ok">เพิ่ม</button></div>`);
+  el.addEventListener('change', e => { if (e.target.id === 'adAll') $$('.adC', el).forEach(c => { c.checked = e.target.checked; }); });
+  el.addEventListener('click', e => {
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'ok') {
+      let n = st.rows.length;
+      $$('.adC:checked', el).forEach(c => {
+        const it = cand[+c.value];
+        st.rows.push({ id: 'new' + (++n), _new: true, screen_id: it.screen_id, device_id: it.device_id || null, store_no: it.store_no, store_name: it.store_name, province: it.province, screen_type: it.screen_type, shelf: it.shelf, branch_tags: it.branch_tags, res: it.res, status: it.status, result: 'ok', note: '', sort_no: n });
+      });
+      repaint();
+    }
+    el.remove();
+  });
+}
+
+/* ---------- ส่งออก Excel ---------- */
+function safeSheet(name, used) {
+  let n = String(name || 'Sheet').replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 28) || 'Sheet', k = n, i = 2;
+  while (used.has(k.toLowerCase())) k = n.slice(0, 26) + ' ' + (i++);
+  used.add(k.toLowerCase()); return k;
+}
+function reportAoa(rep, rows) {
+  const tagsOn = brandUsesTags(rep.brand);
+  const head = ['ลำดับ', 'No.', 'ชื่อสาขา', 'จังหวัด', 'ประเภทจอ', 'Shelf', 'Res', ...(tagsOn ? ['ประเภทสาขา'] : []), 'สถานะ', 'สำเร็จ', 'ไม่สำเร็จ', 'หมายเหตุ'];
+  const aoa = [['แบรนด์', rep.brand], ['ชื่อสื่อ', rep.media_name], ['กลุ่ม', rep.group_name], ['วันที่รับสื่อ', fmtDay(rep.received_date)], ['วันที่เสร็จ', fmtDay(rep.done_date)], ['ผู้รายงาน', rep.reporter || ''], [], head];
+  let ok = 0, fail = 0;
+  rows.forEach((r, i) => {
+    if (r.result === 'ok') ok++; if (r.result === 'fail') fail++;
+    aoa.push([i + 1, r.store_no || '', r.store_name || '', r.province || '', r.screen_type || '', r.shelf || '', r.res || '', ...(tagsOn ? [(r.branch_tags || []).join(', ')] : []), r.status || '', r.result === 'ok' ? '✓' : '', r.result === 'fail' ? '✓' : '', r.note || '']);
+  });
+  aoa.push([]); const pad = head.length - 4; aoa.push([...Array(pad).fill(''), 'รวม', ok, fail]);
+  return aoa;
+}
+async function exportReports(ids) {
+  try {
+    const wb = XLSX.utils.book_new(), used = new Set(); let name = '';
+    for (const id of ids) {
+      const rep = must(await S.sb.from(T.reports).select('*').eq('id', id).single());
+      const rows = await fetchAll((a, b) => S.sb.from(T.rs).select('*').eq('report_id', id).order('sort_no').range(a, b));
+      const ws = XLSX.utils.aoa_to_sheet(reportAoa(rep, rows)); ws['!cols'] = [{ wch: 8 }, { wch: 8 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 14 }, { wch: 10 }, { wch: 9 }, { wch: 11 }, { wch: 24 }];
+      XLSX.utils.book_append_sheet(wb, ws, safeSheet(rep.media_name, used)); if (!name) name = `${rep.brand}_${rep.group_name}_${rep.done_date || ''}`;
+    }
+    XLSX.writeFile(wb, (ids.length > 1 ? `รีพอร์ต_${ids.length}สื่อ_${todayStr()}` : `รีพอร์ต_${name}`).replace(/[^\p{L}\p{N} ._-]/gu, '_') + '.xlsx');
+  } catch (e) { toast('ส่งออกไม่สำเร็จ: ' + errMsg(e), 'bad'); }
+}
+/* =====================================================================
+   ส่วน D: รายชื่อจอ / นำเข้า / ค้นหาสาขา / ตั้งค่า / เข้าสู่ระบบ
+   ===================================================================== */
+function viewScreens() {
+  const main = $('#main'), f = S.sf || (S.sf = { brand: brandList()[0] || '', type: '', q: '', ex: false });
+  const paint = () => {
+    const q = f.q.toLowerCase();
+    const list = S.screens.filter(s => s.brand === f.brand && (!f.type || s.screen_type === f.type) && (f.ex ? s.excluded : !s.excluded) &&
+      (!q || [s.store_name, s.store_no, s.device_id, s.province, s.shelf, s.device_name].some(x => String(x || '').toLowerCase().includes(q))));
+    const tagsOn = brandUsesTags(f.brand), shown = list.slice(0, 400);
+    $('#sBody').innerHTML = shown.map(s => `<tr><td><input type="checkbox" class="ssel" value="${s.id}"></td><td>${esc(s.store_no)}</td><td>${esc(s.store_name)} ${s.source === 'auto' ? '<span class="badge gray">เพิ่มอัตโนมัติ</span>' : ''}</td><td>${esc(s.province)}</td>
+      <td class="mono">${esc(s.device_id)}</td><td>${esc(s.screen_type)}</td><td>${esc(s.shelf)}</td>${tagsOn ? `<td>${esc((s.branch_tags || []).join(' + '))}</td>` : ''}<td>${esc(s.res)}</td>
+      <td><button class="btn sm" data-a="edit" data-id="${s.id}">แก้</button></td></tr>`).join('') || `<tr><td colspan="10" class="muted">ไม่มีรายการ</td></tr>`;
+    $('#sInfo').textContent = `${list.length} จอ${list.length > 400 ? ' (แสดง 400 แรก — ใช้ช่องค้นหา)' : ''}`;
+  };
+  main.innerHTML = `<div class="bar"><h2>รายชื่อจอ</h2><span class="sp"></span><button class="btn" data-a="import">นำเข้าจากไฟล์ Excel/CSV</button><button class="btn primary" data-a="add">+ เพิ่มจอ</button></div>
+    <div class="grid" style="margin-bottom:10px">
+      <label class="f">แบรนด์<select data-f="brand">${brandList().map(b => `<option ${b === f.brand ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>
+      <label class="f">ประเภทจอ<select data-f="type"><option value="">ทั้งหมด</option>${SCREEN_TYPES.map(t => `<option ${t === f.type ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label class="f">ค้นหา<input type="search" data-f="q" value="${esc(f.q)}"></label>
+      <label class="f">แสดง<select data-f="ex"><option value="">จอที่ใช้งาน</option><option value="1" ${f.ex ? 'selected' : ''}>จอที่ยกเว้นไว้ (Highlight Stand/Demo ฯลฯ)</option></select></label></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn danger" data-a="del">ลบที่เลือก</button>${f.ex ? '<button class="btn" data-a="restore">คืนสถานะจอที่เลือก (เลิกยกเว้น)</button>' : ''}<span class="muted" id="sInfo"></span></div>
+    <div class="tw"><table><thead><tr><th></th><th>No.</th><th>ชื่อสาขา</th><th>จังหวัด</th><th>Device ID</th><th>ประเภทจอ</th><th>Shelf</th>${brandUsesTags(f.brand) ? '<th>ป้าย</th>' : ''}<th>Res</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div>`;
+  paint();
+  main.oninput = main.onchange = e => {
+    const k = e.target.dataset.f; if (!k) return;
+    f[k] = k === 'ex' ? !!e.target.value : e.target.value;
+    if (k === 'brand' || k === 'ex') return viewScreens(); paint();
+  };
+  main.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'import') return openImport(f.brand);
+    if (a === 'add') return editScreen(null, f.brand);
+    if (a === 'edit') return editScreen(S.screens.find(s => s.id === b.dataset.id), f.brand);
+    const ids = $$('.ssel:checked', main).map(c => c.value);
+    if (a === 'restore') { if (!ids.length) return toast('ติ๊กเลือกก่อน', 'bad'); must(await S.sb.from(T.screens).update({ excluded: false }).in('id', ids)); await loadScreens(); return viewScreens(); }
+    if (a === 'del') {
+      if (!ids.length) return toast('ติ๊กเลือกก่อน', 'bad');
+      if (!(await confirmBox(`ลบ ${ids.length} จอออกจากรายชื่อ?\nรีพอร์ตเก่าไม่กระทบ (เก็บสำเนาไว้แล้ว)`, 'ลบ', true))) return;
+      try { await chunked(ids, 200, async part => must(await S.sb.from(T.screens).delete().in('id', part))); await loadScreens(); viewScreens(); } catch (er) { toast(errMsg(er), 'bad'); }
+    }
+  };
+}
+function editScreen(s, brand) {
+  const isNew = !s; s = s || { brand, screen_type: 'LED', branch_tags: [], status: 'Online' };
+  const tagsOn = brandUsesTags(s.brand);
+  const el = openModal(`<div class="modal-head"><h3>${isNew ? 'เพิ่มจอ' : 'แก้ไขจอ'} (${esc(s.brand)})</h3></div><div class="modal-body"><div class="grid">
+    <label class="f">Device ID<input type="text" id="e_device_id" value="${esc(s.device_id)}"></label>
+    <label class="f">ชื่อ Device<input type="text" id="e_device_name" value="${esc(s.device_name)}"></label>
+    <label class="f">No. สาขา<input type="text" id="e_store_no" value="${esc(s.store_no)}"></label>
+    <label class="f">ชื่อสาขา<input type="text" id="e_store_name" value="${esc(s.store_name)}"></label>
+    <label class="f">จังหวัด<input type="text" id="e_province" value="${esc(s.province)}"></label>
+    <label class="f">ประเภทจอ<select id="e_screen_type">${SCREEN_TYPES.map(t => `<option ${t === s.screen_type ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">Shelf<input type="text" id="e_shelf" value="${esc(s.shelf)}"></label>
+    ${tagsOn ? `<label class="f">ประเภทสาขา<select id="e_tags"><option value="" ${!(s.branch_tags || []).length ? 'selected' : ''}>ไม่มี</option><option value="WW" ${(s.branch_tags || []).join() === 'WW' ? 'selected' : ''}>WW</option><option value="Branding" ${(s.branch_tags || []).join() === 'Branding' ? 'selected' : ''}>Branding</option><option value="WW,Branding" ${(s.branch_tags || []).length > 1 ? 'selected' : ''}>WW + Branding</option></select></label>` : ''}
+    <label class="f">Res<input type="text" id="e_res" value="${esc(s.res)}"></label>
+    </div></div><div class="modal-foot"><button class="btn" data-x="no">ยกเลิก</button><button class="btn primary" data-x="ok">บันทึก</button></div>`);
+  el.addEventListener('click', async e => {
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'no') return el.remove();
+    const v = k => ($('#e_' + k, el) ? $('#e_' + k, el).value.trim() : '');
+    const row = { brand: s.brand, device_id: v('device_id') || null, device_name: v('device_name'), store_no: v('store_no'), store_name: v('store_name'), province: v('province'), screen_type: v('screen_type'), shelf: v('shelf'), res: v('res'), branch_tags: tagsOn ? (v('tags') ? v('tags').split(',') : []) : (s.branch_tags || []), updated_at: new Date().toISOString() };
+    if (!row.store_name && !row.device_id) return toast('ใส่ชื่อสาขาหรือ Device ID', 'bad');
+    try {
+      if (isNew) must(await S.sb.from(T.screens).insert({ ...row, source: 'manual' })); else must(await S.sb.from(T.screens).update(row).eq('id', s.id));
+      el.remove(); await loadScreens(); viewScreens();
+    } catch (er) { toast(errMsg(er), 'bad'); }
+  });
+}
+
+/* ---------- นำเข้ารายชื่อจอ ---------- */
+const IMP_FIELDS = [['device_id', 'Device ID'], ['device_name', 'ชื่อ Device'], ['store_no', 'No. สาขา'], ['store_name', 'ชื่อสาขา'], ['province', 'จังหวัด'], ['screen_type', 'ประเภทจอ'], ['shelf', 'Shelf'], ['branch_tags', 'ประเภทสาขา (WW/Branding)'], ['res', 'Res'], ['status', 'สถานะ']];
+const IMP_SYN = {
+  device_id: ['device id', 'deviceid', 'device_id', 'รหัสจอ', 'รหัส device'], device_name: ['device name', 'devicename', 'ชื่อ device', 'ชื่อจอ', 'ชื่อเครื่อง'],
+  store_no: ['no.', 'no', 'store no', 'รหัสสาขา', 'เลขที่สาขา', 'เลขสาขา'], store_name: ['ชื่อสาขา', 'สาขา', 'store name', 'store', 'branch', 'group', 'ชื่อร้าน'],
+  province: ['จังหวัด', 'province'], screen_type: ['ประเภทจอ', 'screen type', 'type', 'ประเภท'], shelf: ['shelf', 'เชลท์', 'เชลฟ์', 'ชั้น'],
+  branch_tags: ['ประเภทสาขา', 'tag', 'branch type', 'ป้าย'], res: ['res', 'resolution', 'ความละเอียด'], status: ['status', 'สถานะ']
+};
+function impAutoMap(hdr) {
+  const map = {}, used = new Set(), h = hdr.map(x => String(x || '').trim().toLowerCase());
+  for (const [k] of IMP_FIELDS) {
+    let idx = h.findIndex((x, i) => !used.has(i) && IMP_SYN[k].includes(x));
+    if (idx < 0) idx = h.findIndex((x, i) => !used.has(i) && x && IMP_SYN[k].some(s => s.length > 3 && x.includes(s)));
+    map[k] = { col: idx, const: '' }; if (idx >= 0) used.add(idx);
+  }
+  return map;
+}
+function impRows(st) {
+  const body = st.aoa.slice(st.hdr + 1).filter(r => r.some(c => String(c).trim() !== ''));
+  return body.map(r => {
+    const o = {};
+    for (const [k] of IMP_FIELDS) { const m = st.map[k] || { col: -1, const: '' }; o[k] = String(m.col >= 0 ? (r[m.col] ?? '') : m.const).trim(); }
+    return o;
+  });
+}
+function impPayload(st) {
+  const mapped = IMP_FIELDS.map(x => x[0]).filter(k => st.map[k] && (st.map[k].col >= 0 || st.map[k].const));
+  const now = new Date().toISOString(), out = new Map(), noId = [];
+  for (const o of impRows(st)) {
+    if (!o.device_id && !o.store_name) continue;
+    const p = { brand: st.brand, updated_at: now };
+    mapped.forEach(k => {
+      let v = o[k];
+      if (k === 'screen_type') v = normType(v) || 'LED'; else if (k === 'branch_tags') v = normTags(v); else if (k === 'device_id') v = v || null;
+      p[k] = v;
+    });
+    if (p.device_id) out.set(p.device_id, p); else noId.push(p);
+  }
+  return { withId: [...out.values()], noId };
+}
+function openImport(brand) {
+  const st = { brand, aoa: [], hdr: 0, map: {}, clear: false, wb: null, sheet: '' };
+  const el = openModal(`<div class="modal-head"><h3>นำเข้ารายชื่อจอ</h3><button class="btn sm" data-x="close">✕</button></div><div class="modal-body" id="impBody"></div><div class="modal-foot" id="impFoot"></div>`, true);
+  const body = $('#impBody', el), foot = $('#impFoot', el);
+  const step1 = () => {
+    body.innerHTML = `<div class="grid"><label class="f">นำเข้าให้แบรนด์<select id="impBrand">${brandList().map(b => `<option ${b === st.brand ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>
+      <label class="f">ไฟล์ (.xlsx / .csv)<input type="file" id="impFile" accept=".xlsx,.xls,.csv"></label></div>
+      <div class="note info">ไฟล์รายชื่อจอของคุณ หรือไฟล์ Export จากหน้า Device ของ HD-LED ก็ได้ — ขั้นต่อไปจะให้เลือกว่าคอลัมน์ไหนคือข้อมูลอะไร และกำหนดค่าคงที่ให้ทุกแถวได้ (เช่น ไฟล์นี้เป็น LED ทั้งหมด)</div>`;
+    foot.innerHTML = `<button class="btn" data-x="close">ปิด</button>`;
+  };
+  const loadSheet = () => {
+    const ws = st.wb.Sheets[st.sheet]; st.aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+    const first = st.aoa.findIndex(r => r.filter(c => String(c).trim() !== '').length >= 2); st.hdr = Math.max(0, first);
+    st.map = impAutoMap(st.aoa[st.hdr] || []);
+  };
+  const step2 = () => {
+    const hdr = st.aoa[st.hdr] || [], rows = impRows(st);
+    const opts = k => `<option value="-1">— ไม่ใช้คอลัมน์ —</option>${hdr.map((h, i) => `<option value="${i}" ${st.map[k] && st.map[k].col === i ? 'selected' : ''}>${esc(String(h || '(ว่าง)'))}</option>`).join('')}`;
+    body.innerHTML = `<div class="row" style="margin-bottom:8px"><label>ชีต <select id="impSheet">${st.wb.SheetNames.map(n => `<option ${n === st.sheet ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label>แถวหัวตารางคือแถวที่ <input type="number" id="impHdr" min="1" value="${st.hdr + 1}" style="width:70px"></label><span class="muted">พบ ${rows.length} แถวข้อมูล · แบรนด์ ${esc(st.brand)}</span></div>
+      <div class="tw"><table><thead><tr><th>ข้อมูล</th><th>ใช้คอลัมน์</th><th>หรือใส่ค่าเดียวกันทุกแถว</th></tr></thead><tbody>
+      ${IMP_FIELDS.map(([k, l]) => `<tr><td>${esc(l)}</td><td><select data-m="${k}" data-t="col">${opts(k)}</select></td><td><input type="text" data-m="${k}" data-t="const" value="${esc((st.map[k] || {}).const || '')}" placeholder="${k === 'screen_type' ? 'เช่น LED' : k === 'branch_tags' ? 'เช่น WW' : ''}" list="${k === 'screen_type' ? 'dlTypes' : ''}"></td></tr>`).join('')}
+      </tbody></table></div><datalist id="dlTypes">${SCREEN_TYPES.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      <p class="muted" style="margin:8px 0 2px">ตัวอย่าง 5 แถวแรก</p><div class="tw"><table><thead><tr>${IMP_FIELDS.map(x => `<th>${esc(x[1])}</th>`).join('')}</tr></thead><tbody>
+      ${rows.slice(0, 5).map(o => `<tr>${IMP_FIELDS.map(([k]) => `<td>${esc(o[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <label style="display:block;margin-top:10px"><input type="checkbox" id="impClear"> ลบรายชื่อเดิมของประเภทจอที่อยู่ในไฟล์นี้ก่อน (ของแบรนด์นี้ ยกเว้นจอที่ยกเว้นไว้)</label>
+      <div class="note info">Device ID ที่มีอยู่แล้วจะถูกอัปเดต (เฉพาะข้อมูลที่เลือกนำเข้า) — จอที่ระบบเพิ่มอัตโนมัติจาก Log จะได้ชื่อสาขาจากไฟล์นี้</div>`;
+    foot.innerHTML = `<button class="btn" data-x="back">← เลือกไฟล์ใหม่</button><button class="btn primary" data-x="go">นำเข้า</button>`;
+  };
+  el.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.id === 'impBrand') st.brand = t.value;
+    if (t.id === 'impFile' && t.files[0]) {
+      try { st.wb = XLSX.read(await t.files[0].arrayBuffer(), { type: 'array' }); st.sheet = st.wb.SheetNames[0]; loadSheet(); step2(); } catch (er) { toast('อ่านไฟล์ไม่ได้: ' + errMsg(er), 'bad'); }
+    }
+    if (t.id === 'impSheet') { st.sheet = t.value; loadSheet(); step2(); }
+    if (t.id === 'impHdr') { st.hdr = Math.max(0, (+t.value || 1) - 1); st.map = impAutoMap(st.aoa[st.hdr] || []); step2(); }
+    if (t.dataset.m) { const k = t.dataset.m; st.map[k] = st.map[k] || { col: -1, const: '' }; if (t.dataset.t === 'col') st.map[k].col = +t.value; }
+    if (t.id === 'impClear') st.clear = t.checked;
+  });
+  el.addEventListener('input', e => { const t = e.target; if (t.dataset.m && t.dataset.t === 'const') { const k = t.dataset.m; st.map[k] = st.map[k] || { col: -1, const: '' }; st.map[k].const = t.value; } });
+  el.addEventListener('click', async e => {
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'close') return el.remove();
+    if (x.dataset.x === 'back') return step1();
+    if (x.dataset.x === 'go') {
+      const { withId, noId } = impPayload(st);
+      if (!withId.length && !noId.length) return toast('ไม่พบแถวที่นำเข้าได้ (ต้องมี Device ID หรือชื่อสาขา)', 'bad');
+      if (!st.map.screen_type || (st.map.screen_type.col < 0 && !st.map.screen_type.const)) { if (!(await confirmBox('ยังไม่ได้กำหนดประเภทจอ — ระบบจะใส่ LED ให้ทุกแถว ต้องการต่อไหม?'))) return; }
+      if (st.clear) {
+        const types = [...new Set([...withId, ...noId].map(p => p.screen_type || 'LED'))];
+        if (!(await confirmBox(`ลบรายชื่อเดิมของแบรนด์ ${st.brand} ประเภท ${types.join(', ')} ก่อนนำเข้า?`, 'ลบแล้วนำเข้า', true))) return;
+        must(await S.sb.from(T.screens).delete().eq('brand', st.brand).eq('excluded', false).in('screen_type', types));
+      }
+      x.disabled = true; x.textContent = 'กำลังนำเข้า…';
+      try {
+        await chunked(withId, 300, async part => must(await S.sb.from(T.screens).upsert(part, { onConflict: 'brand,device_id' })));
+        await chunked(noId, 300, async part => must(await S.sb.from(T.screens).insert(part.map(p => ({ ...p, source: 'import' })))));
+        await loadScreens(); toast(`นำเข้าแล้ว ${withId.length + noId.length} แถว`); el.remove(); S.sf = { ...(S.sf || {}), brand: st.brand }; viewScreens();
+      } catch (er) { toast('นำเข้าไม่สำเร็จ: ' + errMsg(er), 'bad'); x.disabled = false; x.textContent = 'นำเข้า'; }
+    }
+  });
+  step1();
+}
+
+/* ---------- ค้นหาสาขา ---------- */
+function viewStores() {
+  const main = $('#main'), f = S.stf || (S.stf = { brand: brandList()[0] || '', group: '', from: '', to: '', q: '' });
+  main.innerHTML = `<div class="bar"><h2>ค้นหาสาขา</h2><span class="muted">นับจำนวนสื่อที่ขึ้นสำเร็จในแต่ละสาขา</span><span class="sp"></span><button class="btn" data-a="exp">ส่งออก Excel</button></div>
+    <div class="grid" style="margin-bottom:10px">
+      <label class="f">แบรนด์<select data-f="brand">${brandList().map(b => `<option ${b === f.brand ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>
+      <label class="f">กลุ่ม<select data-f="group"><option value="">ทั้งหมด</option>${allGroups().map(g => `<option ${g === f.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+      <label class="f">วันที่เสร็จ ตั้งแต่<input type="date" data-f="from" value="${esc(f.from)}"></label>
+      <label class="f">ถึง<input type="date" data-f="to" value="${esc(f.to)}"></label>
+      <label class="f">ชื่อสาขา<input type="search" data-f="q" value="${esc(f.q)}"></label></div>
+    <div class="muted" id="stInfo" style="margin-bottom:6px"></div>
+    <div class="tw"><table><thead><tr><th>No.</th><th>ชื่อสาขา</th><th>จังหวัด</th><th class="c">สื่อที่สำเร็จ</th><th>รายการสื่อ</th></tr></thead><tbody id="stBody"><tr><td colspan="5" class="muted">กำลังโหลด…</td></tr></tbody></table></div>`;
+  let timer;
+  main.oninput = main.onchange = e => { const k = e.target.dataset.f; if (!k) return; f[k] = e.target.value; clearTimeout(timer); timer = setTimeout(loadStores, e.target.type === 'search' ? 400 : 0); };
+  main.onclick = e => { const b = e.target.closest('[data-a]'); if (b && b.dataset.a === 'exp') exportStores(); };
+  loadStores();
+}
+async function queryStores() {
+  const f = S.stf;
+  const rows = await fetchAll((a, b) => {
+    let q = S.sb.from(T.rs).select('store_no,store_name,province,screen_type,report_id,dr_reports!inner(id,brand,media_name,group_name,done_date)').eq('result', 'ok').eq('dr_reports.brand', f.brand);
+    if (f.group) q = q.eq('dr_reports.group_name', f.group); if (f.from) q = q.gte('dr_reports.done_date', f.from); if (f.to) q = q.lte('dr_reports.done_date', f.to);
+    const s = f.q.replace(/[,()%*]/g, ' ').trim(); if (s) q = q.ilike('store_name', `%${s}%`);
+    return q.order('id').range(a, b);
+  });
+  const m = new Map();
+  rows.forEach(r => {
+    const k = (r.store_no || '') + '|' + (r.store_name || ''); let g = m.get(k);
+    if (!g) { g = { store_no: r.store_no, store_name: r.store_name, province: r.province, media: new Map() }; m.set(k, g); }
+    g.media.set(r.report_id, { name: r.dr_reports.media_name, group: r.dr_reports.group_name, date: r.dr_reports.done_date });
+  });
+  return [...m.values()].sort((a, b) => String(a.store_no || '').localeCompare(String(b.store_no || ''), undefined, { numeric: true }) || String(a.store_name).localeCompare(String(b.store_name)));
+}
+async function loadStores() {
+  const body = $('#stBody'); if (!body) return;
+  try {
+    const list = S.stRes = await queryStores();
+    body.innerHTML = list.map(g => `<tr><td>${esc(g.store_no)}</td><td>${esc(g.store_name)}</td><td>${esc(g.province)}</td><td class="c"><b>${g.media.size}</b></td>
+      <td><details><summary>ดู ${g.media.size} รายการ</summary>${[...g.media.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(x => `<div class="muted">${fmtDay(x.date)} · ${esc(x.name)} <span class="badge">${esc(x.group)}</span></div>`).join('')}</details></td></tr>`).join('') || '<tr><td colspan="5" class="muted">ไม่พบข้อมูล</td></tr>';
+    $('#stInfo').textContent = `${list.length} สาขา`;
+  } catch (e) { body.innerHTML = `<tr><td colspan="5" style="color:var(--bad)">โหลดไม่สำเร็จ: ${esc(errMsg(e))}</td></tr>`; }
+}
+function exportStores() {
+  const list = S.stRes || []; if (!list.length) return toast('ไม่มีข้อมูลให้ส่งออก', 'bad');
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['No.', 'ชื่อสาขา', 'จังหวัด', 'จำนวนสื่อที่สำเร็จ'], ...list.map(g => [g.store_no || '', g.store_name || '', g.province || '', g.media.size])]), 'สรุปสาขา');
+  const det = [['No.', 'ชื่อสาขา', 'จังหวัด', 'วันที่เสร็จ', 'สื่อ', 'กลุ่ม']];
+  list.forEach(g => [...g.media.values()].forEach(x => det.push([g.store_no || '', g.store_name || '', g.province || '', fmtDay(x.date), x.name, x.group])));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'รายละเอียด');
+  XLSX.writeFile(wb, `สาขา_${S.stf.brand}_${todayStr()}.xlsx`);
+}
+
+/* ---------- ตั้งค่า ---------- */
+function viewSettings() {
+  const main = $('#main'), s = S.settings, u = S.usage, ratio = usageRatio();
+  const mb = u ? (u.db_bytes / 1048576).toFixed(1) : '-';
+  main.innerHTML = `<div class="bar"><h2>ตั้งค่า</h2></div>
+  <div class="card" style="margin-bottom:12px"><h3>พื้นที่ฐานข้อมูล (Supabase แผนฟรี 500 MB)</h3>
+    ${u ? `<div class="bigbar"><i class="${ratio > 0.7 ? 'hot' : ''}" style="width:${Math.min(100, ratio * 100).toFixed(1)}%"></i></div>
+      <p style="margin:6px 0">ใช้ไป <b>${mb} MB</b> (${(ratio * 100).toFixed(1)}%) · รีพอร์ต ${u.reports} · แถวรีพอร์ต ${u.report_screens} · บันทึกดิบจาก Log ${u.sends} · รายชื่อจอ ${u.screens}</p>
+      ${ratio > 0.7 ? '<div class="note">⚠ ใกล้เต็ม — ส่งออก Excel รีพอร์ตเก่าเก็บไว้ แล้วลบที่หน้า "รายการรีพอร์ต"</div>' : '<span class="muted">ยังมีที่เหลือเพียงพอ</span>'}` : '<span class="muted">อ่านขนาดไม่ได้ (ยังไม่ได้รัน schema.sql ทั้งไฟล์?)</span>'}
+    <div style="margin-top:8px"><button class="btn sm" data-a="cleanSends">ลบบันทึกดิบจาก Log ที่ใช้แล้วและเก่ากว่า 90 วัน</button></div></div>
+  <div class="card"><h3>การรวมร่างและกลุ่มรีพอร์ต</h3><div class="grid">
+    <label class="f">ปิดรอบร่างเมื่อเงียบเกิน (นาที)<input type="number" min="5" data-s="idle_minutes" value="${esc(s.idle_minutes)}"></label>
+    <label class="f">แบรนด์ตั้งต้น (เมื่อเดาไม่ได้)<input type="text" data-s="default_brand" value="${esc(s.default_brand)}"></label>
+    <label class="f">รายชื่อแบรนด์ (คั่นด้วย ,)<input type="text" data-s="brands" value="${esc(s.brands)}"></label>
+    <label class="f">แบรนด์ที่มี "ประเภทสาขา" WW/Branding<input type="text" data-s="tag_brands" value="${esc(s.tag_brands)}"></label>
+    <label class="f">Device ที่ไม่อยู่ในรายชื่อ ให้นับเป็น (ประเภท|ป้าย)<input type="text" data-s="unknown_device_rule" value="${esc(s.unknown_device_rule)}"></label>
+    <label class="f">รายชื่อผู้รายงาน (คั่นด้วย ,)<input type="text" data-s="reporters" value="${esc(s.reporters)}"></label></div>
+    <label class="f" style="margin-top:10px">กฎกลุ่มรีพอร์ต — 1 บรรทัด = <code>ประเภทจอ|ป้าย|ชื่อกลุ่ม</code> (ป้ายเว้นว่าง = ทุกป้าย)<textarea data-s="group_rules" rows="6">${esc(s.group_rules)}</textarea></label>
+    <label class="f" style="margin-top:10px">คำในชื่อสื่อ → แบรนด์ — 1 บรรทัด = <code>คำ=แบรนด์</code><textarea data-s="brand_keywords" rows="5">${esc(s.brand_keywords)}</textarea></label>
+    <div style="margin-top:10px"><button class="btn primary" data-a="save">บันทึกการตั้งค่า</button></div></div>
+  <div class="card" style="margin-top:12px"><h3>สคริปต์อ่านหน้า Log</h3><p class="muted" style="margin:0">ใส่ค่านี้ในสคริปต์ครั้งแรกที่ติดตั้ง (รหัสลับดูได้ใน Supabase SQL Editor: <code>select value from dr_app_secrets where key='ingest';</code>)</p>
+    <div class="kv" style="margin-top:8px"><b>Supabase URL</b><span class="mono">${esc((getCfg() || {}).url || '')}</span></div></div>`;
+  main.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'save') {
+      const rows = $$('[data-s]', main).map(i => ({ key: i.dataset.s, value: i.value.trim() }));
+      try { must(await S.sb.from(T.settings).upsert(rows, { onConflict: 'key' })); await loadSettings(); toast('บันทึกการตั้งค่าแล้ว'); renderNav(); } catch (er) { toast(errMsg(er), 'bad'); }
+    }
+    if (b.dataset.a === 'cleanSends') {
+      if (!(await confirmBox('ลบบันทึกดิบจาก Log ที่เก่ากว่า 90 วัน และถูกใช้ในรีพอร์ต/ข้ามไปแล้ว?', 'ลบ', true))) return;
+      try { must(await S.sb.from(T.sends).delete().eq('unconsumed', false).lt('sent_time', new Date(Date.now() - 90 * 86400000).toISOString())); await loadUsage(); viewSettings(); renderNav(); toast('ลบแล้ว'); } catch (er) { toast(errMsg(er), 'bad'); }
+    }
+  };
+}
+
+/* ---------- เข้าสู่ระบบ / เริ่มต้น ---------- */
+function renderSetup() {
+  $('#app').innerHTML = `<div class="center"><div class="card"><h2>ตั้งค่าการเชื่อมต่อ (ครั้งแรก)</h2>
+    <p class="muted" style="margin:0">ใส่ค่าจาก Supabase › Project Settings › API (ใช้ <b>anon / publishable key</b> เท่านั้น ห้ามใส่ service_role)</p>
+    <label class="f">Project URL<input type="text" id="cfgUrl" placeholder="https://xxxx.supabase.co"></label>
+    <label class="f">anon key<input type="text" id="cfgKey"></label><button class="btn primary" id="cfgGo">บันทึก</button></div></div>`;
+  $('#cfgGo').onclick = () => {
+    const url = $('#cfgUrl').value.trim().replace(/\/+$/, ''), key = $('#cfgKey').value.trim();
+    if (!/^https:\/\/.+\.supabase\.co$/.test(url) || key.length < 20) return toast('URL หรือ key ไม่ถูกต้อง', 'bad');
+    localStorage.setItem(LSK, JSON.stringify({ url, key })); location.reload();
+  };
+}
+function renderLogin() {
+  $('#app').innerHTML = `<div class="center"><div class="card"><h2>รีพอร์ตส่งสื่อ</h2>
+    <label class="f">อีเมล<input type="email" id="lgEmail" autocomplete="username"></label>
+    <label class="f">รหัสผ่าน<input type="password" id="lgPass" autocomplete="current-password"></label>
+    <button class="btn primary" id="lgGo">เข้าสู่ระบบ</button></div></div>`;
+  const go = async () => {
+    const { error } = await S.sb.auth.signInWithPassword({ email: $('#lgEmail').value.trim(), password: $('#lgPass').value });
+    if (error) return toast('เข้าสู่ระบบไม่สำเร็จ: ' + error.message, 'bad'); location.reload();
+  };
+  $('#lgGo').onclick = go; $('#lgPass').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function renderShell() {
+  $('#app').innerHTML = `<header class="top"><div class="brand">📺 รีพอร์ตส่งสื่อ</div><nav id="nav"></nav><div class="user"><span>${esc(S.user.email)}</span><button class="btn sm" id="btnOut">ออก</button></div></header><main id="main"></main>`;
+  $('#nav').onclick = e => { const b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); };
+  $('#btnOut').onclick = async () => { await S.sb.auth.signOut(); location.reload(); };
+}
+async function boot() {
+  const cfg = getCfg();
+  if (!cfg) return renderSetup();
+  S.sb = supabase.createClient(cfg.url, cfg.key);
+  const { data } = await S.sb.auth.getSession();
+  if (!data.session) return renderLogin();
+  S.user = data.session.user;
+  $('#app').innerHTML = '<div class="center"><div class="card muted">กำลังโหลดข้อมูล…</div></div>';
+  try { await loadSettings(); await Promise.all([loadScreens(), loadSends(), loadUsage()]); }
+  catch (e) { $('#app').innerHTML = `<div class="center"><div class="card"><h3>โหลดข้อมูลไม่สำเร็จ</h3><p>${esc(errMsg(e))}</p><p class="muted">ตรวจว่ารัน schema.sql ครบทั้งไฟล์แล้ว และผู้ใช้นี้ล็อกอินได้</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div></div>`; return; }
+  renderShell(); go('drafts');
+  clearInterval(S.timer);
+  S.timer = setInterval(async () => {
+    if (S.view !== 'drafts' || $('.modal-back')) return;
+    try { await loadSends(); viewDrafts(); } catch (e) { /* รอบหน้า */ }
+  }, 60000);
+}
+function getCfg() {
+  try { const c = JSON.parse(localStorage.getItem(LSK) || 'null'); if (c && c.url && c.key) return c; } catch (e) { /* ignore */ }
+  return CFG0.url.startsWith('PUT_') ? null : CFG0;
+}
+window.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
