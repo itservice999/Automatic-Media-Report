@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-14.4';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-15.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -1942,8 +1942,13 @@ function guessDraftBrand(name, rows, rosters) {
   if (best) return best;
   return state.brands.some(b => b.name === DEFAULT_BRAND) ? DEFAULT_BRAND : (state.brands[0] ? state.brands[0].name : '');
 }
+// Play Control: จอ LED รับสื่อตั้งแต่ N ชื่อขึ้นไปในงาน (Task) เดียวกัน = ปรับวันเล่นของสื่อเดิม ไม่ใช่ส่งสื่อใหม่ (LED ส่งทีละ 1-2 สื่อเท่านั้น)
+const pcMin = () => Math.max(2, parseInt(store('dr_pcmin'), 10) || 3);
 function buildDrafts() {
   const D = state.draftSrc, byMedia = new Map(), out = [];
+  const pcSets = new Map();
+  for (const r of state.sendRows || []) { const k = r.platform + '|' + r.task_id + '|' + normDevice(r.device_id); if (!pcSets.has(k)) pcSets.set(k, new Set()); pcSets.get(k).add(r.media_norm); }
+  const PCN = pcMin();
   for (const r of state.sendRows || []) {
     if (!byMedia.has(r.media_norm)) byMedia.set(r.media_norm, []);
     byMedia.get(r.media_norm).push(r);
@@ -1968,20 +1973,24 @@ function buildDrafts() {
         g = groupOfScreen({ screen_type: type, tags: [] }, brand);
         screen = { id: 'v:' + r.device_id, virtual: true, brand, store_name: clean(r.device_name) || r.device_id, province: '', screen_count: 1, screen_type: type, shelf: '', res: '', tags: [], device_id: r.device_id, screen_status: 'Online' };
       }
+      const pcN = r.added ? 0 : (pcSets.get(r.platform + '|' + r.task_id + '|' + k) || { size: 0 }).size, pc = g === 'LED' && pcN >= PCN;
       if (E.moved[k]) g = E.moved[k];
       if (!groups.has(g)) groups.set(g, []);
-      groups.get(g).push({ r, screen });
+      groups.get(g).push({ r, screen, pc, pcN });
     }
     const caseMap = D.cases.get(brand) || new Map();
     const known = caseMap.has(norm) || D.consumed.has(norm);
     let similar = null;
     if (!known) { const b = mediaBase(norm); if (b.length >= 6) for (const [n, nm] of caseMap) if (n !== norm && mediaBase(n) === b) { similar = nm; break; } }
-    for (const [g, list] of groups) {
-      const times = list.map(x => new Date(x.r.sent_time).getTime()), dones = list.map(x => new Date(x.r.done_time || x.r.sent_time).getTime());
-      out.push({ key: norm + '|' + brand + '|' + g, media_norm: norm, media_name, brand, group: g, list, ignored, known, similar,
-        first: Math.min(...times), last: Math.max(...times), done: Math.max(...dones),
-        fail: list.filter(x => x.r.sent_ok === false).length, virtual: list.filter(x => x.screen.virtual).length,
-        sending: Date.now() - Math.max(...times) < IDLE_DRAFT_MS, edited: list.filter(x => x.r.added || E.moved[normDevice(x.r.device_id)]).length });
+    for (const [g, all] of groups) {
+      for (const isPc of [false, true]) {
+        const list = all.filter(x => !!x.pc === isPc); if (!list.length) continue;
+        const times = list.map(x => new Date(x.r.sent_time).getTime()), dones = list.map(x => new Date(x.r.done_time || x.r.sent_time).getTime());
+        out.push({ key: norm + '|' + brand + '|' + g + (isPc ? '|pc' : ''), media_norm: norm, media_name, brand, group: g, list, ignored, known: known || isPc, knownReal: known, pc: isPc, pcN: isPc ? Math.max(...list.map(x => x.pcN)) : 0, similar,
+          first: Math.min(...times), last: Math.max(...times), done: Math.max(...dones),
+          fail: list.filter(x => x.r.sent_ok === false).length, virtual: list.filter(x => x.screen.virtual).length,
+          sending: Date.now() - Math.max(...times) < IDLE_DRAFT_MS, edited: list.filter(x => x.r.added || E.moved[normDevice(x.r.device_id)]).length });
+      }
     }
   }
   out.sort((a, b) => b.last - a.last);
@@ -2130,6 +2139,7 @@ async function viewDrafts() {
           h('div', { style: 'font-weight:700;font-size:16px' }, d.media_name),
           h('div', { class: 'chips sm', style: 'margin-top:6px' },
             h('span', { class: 'badge tag' }, d.group), h('span', { class: 'badge' }, `${d.list.length} จอ`),
+            d.pc ? h('span', { class: 'badge tag2' }, `Play Control (LED รับ ${d.pcN} สื่อพร้อมกัน)`) : null,
             d.fail ? h('span', { class: 'badge bad' }, `ส่งไม่สำเร็จ ${d.fail}`) : null,
             d.virtual ? h('span', { class: 'badge tag2' }, `ไม่อยู่ในรายชื่อ ${d.virtual} (` + 'ประเภทเดาจากชื่อหรือไม่ระบุ ควร Import รายชื่อ/แท็กของแบรนด์นี้' + ')') : null,
             d.sending ? h('span', { class: 'badge tag2' }, 'เพิ่งส่ง อาจยังส่งไม่ครบ') : null,
@@ -2145,7 +2155,7 @@ async function viewDrafts() {
         } }, 'ข้าม')));
   };
   const againBox = again.length ? h('details', { class: 'card' },
-    h('summary', { style: 'cursor:pointer;font-weight:600' }, `ส่งซ้ำของสื่อที่เคยเห็นแล้ว (${again.length}) — อาจเป็นการปรับ Play Control`),
+    h('summary', { style: 'cursor:pointer;font-weight:600' }, `ส่งซ้ำของสื่อที่เคยเห็นแล้ว / Play Control (${again.length})` + (again.filter(d => d.pc && !d.knownReal).length ? ` — มีสื่อที่ไม่เคยเห็นมาก่อน ${again.filter(d => d.pc && !d.knownReal).length}` : '')),
     h('div', { class: 'row', style: 'margin:10px 0' },
       h('span', { class: 'muted grow' }, 'ชื่อสื่อตรงกับสื่อที่เคยทำรีพอร์ตหรือเคยข้ามแล้ว ส่วนใหญ่เป็นการปรับวันเล่น ไม่ต้องทำรีพอร์ต'),
       h('button', { class: 'btn warn', onClick: async () => {
@@ -2156,6 +2166,8 @@ async function viewDrafts() {
   return h('div', null,
     h('div', { class: 'row mb' }, h('h2', { class: 'sec', style: 'margin:0' }, `ร่างรอยืนยัน (${fresh.length})`), h('span', { class: 'sp' }),
       h('button', { class: 'btn', onClick: async () => { try { await refreshDrafts(true); } catch (e) { toast('รีเฟรชไม่สำเร็จ: ' + errMsg(e), true); } go('drafts'); } }, 'รีเฟรช')),
+    h('div', { class: 'row', style: 'margin:4px 0;align-items:center;gap:6px' }, h('span', { class: 'muted' }, 'ถือเป็น Play Control เมื่อจอ LED รับสื่อตั้งแต่'),
+      h('input', { type: 'number', min: '2', max: '10', value: String(pcMin()), style: 'width:56px', onChange: e => { store('dr_pcmin', String(Math.max(2, parseInt(e.target.value, 10) || 3))); go('drafts'); } }), h('span', { class: 'muted' }, 'ชื่อ ในงานเดียวกัน')),
     h('p', { class: 'muted' }, 'สร้างจากหน้า Log ของเว็บส่งสื่อโดยอัตโนมัติ 1 ร่าง = 1 สื่อ × 1 กลุ่มรีพอร์ต กด "ทำรีพอร์ต" แล้วระบบเติมฟอร์มให้ ใส่ผู้แจ้งกับรูปสื่อ ตรวจแล้วบันทึก'),
     fresh.length ? fresh.map(card) : h('div', { class: 'card muted' }, 'ยังไม่มีร่างใหม่ — เมื่อสคริปต์อ่านหน้า Log ได้งานที่ส่งใหม่ ร่างจะขึ้นที่นี่'),
     againBox);
