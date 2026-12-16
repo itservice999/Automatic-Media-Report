@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-16.3';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-16.4';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -1098,7 +1098,7 @@ async function viewForm(existing) {
       const picked = f.mode === 'pick' ? pickedScreens(f) : pickScreens(f.types, f.shelves, f.tags);
       const old = new Map((f.rows || []).map(r => [rowKey(r), r]));
       f.rows = arrange(picked.map(s => { const r = toCaseRow(s); return old.get(rowKey(r)) || r; }));
-      if (f.draft) f.rows.forEach(r => { if (f.draft.fail.has(normDevice(r.device_id)) && !old.has(rowKey(r))) { r.success = false; r.fail = true; r.note = r.note || 'ส่งไม่สำเร็จตามหน้า Log'; } });
+      if (f.draft) f.rows.forEach(r => { if (!old.has(rowKey(r))) applyDraftState(r, f.draft); });
       f.rowSig = sig;
     }
     if (!f.rows.length) return toast('ไม่มีจอที่ตรงเงื่อนไขในรายชื่อหลัก (ไปตั้งค่า > กรุ๊ปจอ เพื่อนำเข้ารายชื่อ)', true);
@@ -1871,6 +1871,40 @@ const DEFAULT_BRAND = 'True';
 const WW_BRANDS = ['True'];   // แบรนด์ที่มีแบรนด์ลูก WW / Branding (Acc Wall WW มีเฉพาะแบรนด์เหล่านี้)
 const BRAND_KEYWORDS = [['dior', 'Dior'], ['popmart', 'Popmart'], ['pop mart', 'Popmart'], ['nestle', 'Nestlé'], ['nestlé', 'Nestlé'], ['purina', 'Purina']];
 const IDLE_DRAFT_MS = 60 * 60 * 1000;
+// ---- จอรอออนไลน์ (Waiting to send) ----
+// สถานะส่งของแต่ละแถว: ok / waiting / failed (ถ้ายังไม่ได้รัน update_v4.sql จะไม่มี send_state ให้ดูจาก sent_ok)
+const sendState = r => r.send_state || (r.sent_ok === false ? 'failed' : 'ok');
+// เส้นตายที่จะถือว่าจอออฟไลน์: ส่งก่อนเปิดร้าน -> 10:30 ของวันนั้น · ส่งตอนร้านเปิด -> หลังส่ง N นาที · ส่งแล้วเลยเวลาปิดร้าน -> 10:30 วันถัดไป
+const dlCfg = () => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(store('dr_dl_time') || '10:30') || [0, 10, 30];
+  return { at: (+m[1]) * 60 + (+m[2]), grace: Math.max(0, parseInt(store('dr_dl_grace'), 10) || 30), open: 10 * 60, close: Math.max(11, parseInt(store('dr_close_h'), 10) || 20) * 60 };
+};
+function offlineDeadline(sentIso) {
+  const c = dlCfg(), t = new Date(sentIso), mins = t.getHours() * 60 + t.getMinutes();
+  const at = day => { const x = new Date(day); x.setHours(Math.floor(c.at / 60), c.at % 60, 0, 0); return x; };
+  if (mins < c.open) return at(t);
+  const g = new Date(t.getTime() + c.grace * 60000);
+  if (g.getDate() !== t.getDate() || g.getHours() * 60 + g.getMinutes() > c.close) { const n = new Date(t); n.setDate(n.getDate() + 1); return at(n); }
+  return g;
+}
+const waitExpired = r => Date.now() >= offlineDeadline(r.sent_time).getTime();
+// ข้อมูลสถานะของร่าง ใช้เติมแถวในรีพอร์ต: ล้มเหลว / ออฟไลน์เกินเวลา -> ติ๊กไม่สำเร็จ · รอยังไม่ถึงเส้นตาย -> ไม่ติ๊ก · ส่งสำเร็จ -> สถานะจอ Online
+function draftStateCtx(d) {
+  const by = new Map(); let fail = 0;
+  for (const x of d.list) {
+    const st = sendState(x.r), expired = st === 'waiting' && waitExpired(x.r);
+    const v = st === 'ok' ? 'ok' : st === 'failed' ? 'failed' : expired ? 'off' : 'pend';
+    for (const id of [x.r.device_id, x.screen.device_id, ...(x.screen.old_device_ids || [])]) { const k = normDevice(id); if (k && !by.has(k)) by.set(k, v); }
+  }
+  return { d, by, fail: new Set([...by].filter(([, v]) => v === 'failed' || v === 'off').map(([k]) => k)) };
+}
+function applyDraftState(r, ctx) {
+  const v = ctx.by.get(normDevice(r.device_id));
+  if (v === 'failed') { r.success = false; r.fail = true; r.note = r.note || 'ส่งไม่สำเร็จตามหน้า Log'; }
+  else if (v === 'off') { r.success = false; r.fail = true; r.note = r.note || 'ออฟไลน์ (Waiting to send เกินเวลา)'; r.screen_status = 'Offline'; }
+  else if (v === 'pend') { r.success = false; r.fail = false; r.note = r.note || 'รอออนไลน์ (Waiting to send)'; r.screen_status = 'Offline'; }
+  else if (v === 'ok') r.screen_status = 'Online';
+}
 const normMedia = s => String(s || '').toLowerCase().replace(/\s+/g, '');
 const mediaBase = n => n.replace(/(ex|exp)[^a-z].*$|(ex|exp)\d.*$/i, '');
 const normDevice = s => String(s || '').toLowerCase().replace(/\s+/g, '');
@@ -1942,7 +1976,9 @@ async function loadDraftSources(force) {
     } catch (e) { D.consumed = new Set(); }
     D.knownAt = now;
   }
-  state.sendRows = await pageAll(() => sb.from('dr_hd_sends').select('platform,task_id,device_id,device_name,media_name,media_norm,sent_ok,sent_time,done_time').eq('unconsumed', true).order('sent_time', { ascending: false }));
+  const SENDS = 'platform,task_id,device_id,device_name,media_name,media_norm,sent_ok,sent_time,done_time';
+  const qs = cols => pageAll(() => sb.from('dr_hd_sends').select(cols).eq('unconsumed', true).order('sent_time', { ascending: false }));
+  try { state.sendRows = await qs(SENDS + ',send_state'); } catch (e) { state.sendRows = await qs(SENDS); }   // ยังไม่ได้รัน update_v4.sql = ยังไม่มีสถานะรอออนไลน์
   // สื่อที่เคยทำรีพอร์ตแล้ว: ดูว่าเคสเดิมมีจอ/กลุ่มอะไรบ้าง เพื่อแยก "ส่งต่อรอบเดิม" (จอใหม่) ออกจาก "ส่งซ้ำ" (จอเดิม)
   const need = new Map();
   for (const r of state.sendRows) for (const mm of (D.caseIdx || new Map()).values()) { const a = mm.get(r.media_norm); if (a) a.forEach(c => need.set(c.id, c)); }
@@ -2023,10 +2059,13 @@ function buildDrafts() {
         for (const part of parts) {
           const list = part.list; if (!list.length) continue;
           const times = list.map(x => new Date(x.r.sent_time).getTime()), dones = list.map(x => new Date(x.r.done_time || x.r.sent_time).getTime());
-          out.push({ key: norm + '|' + brand + '|' + g + part.suffix, media_norm: norm, media_name, brand, group: g, list, ignored, known: part.cont ? false : (gKnown || isPc || !!part.again), knownReal: gKnown, pc: isPc, pcN: isPc ? Math.max(...list.map(x => x.pcN)) : 0, similar,
+          const waits = list.filter(x => sendState(x.r) === 'waiting'), pending = waits.filter(x => !waitExpired(x.r));
+          const dkey = norm + '|' + brand + '|' + g + part.suffix;
+          out.push({ key: dkey, hold: pending.length > 0 && !(state.holdOverride || {})[dkey], pend: pending.length, off: waits.length - pending.length,
+            holdUntil: pending.length ? Math.max(...pending.map(x => offlineDeadline(x.r.sent_time).getTime())) : 0, media_norm: norm, media_name, brand, group: g, list, ignored, known: part.cont ? false : (gKnown || isPc || !!part.again), knownReal: gKnown, pc: isPc, pcN: isPc ? Math.max(...list.map(x => x.pcN)) : 0, similar,
             cont: part.cont, cases: part.cont ? cases : [],
             first: Math.min(...times), last: Math.max(...times), done: Math.max(...dones),
-            fail: list.filter(x => x.r.sent_ok === false).length, virtual: list.filter(x => x.screen.virtual).length,
+            fail: list.filter(x => sendState(x.r) === 'failed').length, virtual: list.filter(x => x.screen.virtual).length,
             sending: Date.now() - Math.max(...times) < IDLE_DRAFT_MS, edited: list.filter(x => x.r.added || E.moved[normDevice(x.r.device_id)]).length });
         }
       }
@@ -2038,7 +2077,7 @@ function buildDrafts() {
 async function refreshDrafts(force) {
   await loadDraftSources(force);
   state.drafts = buildDrafts();
-  state.draftCount = state.drafts.filter(d => !d.known).length;
+  state.draftCount = state.drafts.filter(d => !d.known && !d.hold).length;
   updateDraftBadge();
 }
 function updateDraftBadge() {
@@ -2145,10 +2184,10 @@ async function openDraft(d) {
     if (!s && x.screen.virtual) { s = x.screen; state.roster.push(s); }
     if (s) ids.add(s.id);
   }
-  const fail = new Set(d.list.filter(x => x.r.sent_ok === false).map(x => normDevice(x.r.device_id)));
+  const ctx = draftStateCtx(d);
   state.form = { id: null, media_name: d.media_name, job_no: '', reporter: guessReporter(d), received_date: isoLocal(d.first), done_date: isoLocal(d.done),
     types: new Set(), shelves: new Set(), tags: new Set(), tagsTouched: true, mode: 'pick', pickIds: ids, pickQ: '', rows: null, rowSig: null, notice: '',
-    image: { blob: null, src: null }, draft: { d, fail } };
+    image: { blob: null, src: null }, draft: ctx };
   go('form');
 }
 function pickCase(cases, d) {
@@ -2176,11 +2215,11 @@ async function openDraftAppend(d) {
   const full = await api.getCase(c.id);
   Object.assign(full, await loadImage(full.image_path));
   const have = new Set(full.rows.map(rowKey));
-  const fail = new Set(d.list.filter(x => x.r.sent_ok === false).map(x => normDevice(x.r.device_id)));
+  const ctx = draftStateCtx(d);
   const add = screens.map(toCaseRow).filter(r => !have.has(rowKey(r)));
-  add.forEach(r => { if (fail.has(normDevice(r.device_id))) { r.success = false; r.fail = true; r.note = 'ส่งไม่สำเร็จตามหน้า Log'; } });
+  add.forEach(r => applyDraftState(r, ctx));
   if (!add.length) return toast('จอทั้งหมดอยู่ในเคสเดิมแล้ว', true);
-  full.addRows = add; full.draftCtx = { d, fail };
+  full.addRows = add; full.draftCtx = ctx;
   go('form', full);
 }
 async function finishDraft(f, caseId) {
@@ -2201,7 +2240,7 @@ const fmtDT = ms => { const d = new Date(ms); return `${d.getDate()} ${TH_SHORT[
 
 async function viewDrafts() {
   await refreshDrafts(false);
-  const all = state.drafts, fresh = all.filter(d => !d.known), again = all.filter(d => d.known);
+  const all = state.drafts, held = all.filter(d => d.hold), shown = all.filter(d => !d.hold), fresh = shown.filter(d => !d.known), again = shown.filter(d => d.known);
   const card = d => {
     const sel = h('select', { 'aria-label': 'แบรนด์', onChange: e => { state.draftBrand[d.media_norm] = e.target.value; go('drafts'); } },
       state.brands.map(b => h('option', { value: b.name, selected: b.name === d.brand }, b.name)));
@@ -2214,6 +2253,8 @@ async function viewDrafts() {
             d.cont ? h('span', { class: 'badge tag2' }, 'ส่งต่อรอบเดิม (จอใหม่ของสื่อที่เคยทำรีพอร์ตแล้ว)') : null,
             d.pc ? h('span', { class: 'badge tag2' }, `Play Control (LED รับ ${d.pcN} สื่อพร้อมกัน)`) : null,
             d.fail ? h('span', { class: 'badge bad' }, `ส่งไม่สำเร็จ ${d.fail}`) : null,
+            d.off ? h('span', { class: 'badge bad' }, `ออฟไลน์ ${d.off} (รอส่งเกินเวลา)`) : null,
+            d.pend ? h('span', { class: 'badge tag2' }, `รอออนไลน์ ${d.pend} (ยังไม่ติ๊ก)`) : null,
             d.virtual ? h('span', { class: 'badge tag2' }, `ไม่อยู่ในรายชื่อ ${d.virtual} (` + 'ประเภทเดาจากชื่อหรือไม่ระบุ ควร Import รายชื่อ/แท็กของแบรนด์นี้' + ')') : null,
             d.sending ? h('span', { class: 'badge tag2' }, 'เพิ่งส่ง อาจยังส่งไม่ครบ') : null,
             d.edited ? h('span', { class: 'badge tag2' }, `แก้เอง ${d.edited} จอ`) : null),
@@ -2238,14 +2279,26 @@ async function viewDrafts() {
         try { await dismissDrafts(again); go('drafts'); } catch (e) { toast('ไม่สำเร็จ: ' + errMsg(e), true); }
       } }, 'ข้ามทั้งหมด')),
     ...again.map(card)) : null;
+  const heldBox = held.length ? h('details', { class: 'card' },
+    h('summary', { style: 'cursor:pointer;font-weight:600' }, `รอจอออนไลน์ (${held.length} ร่าง) — ยังไม่ถึงเส้นตาย จะขึ้นเป็นร่างเมื่อถึงเวลา`),
+    h('div', { class: 'muted', style: 'margin:8px 0' }, 'มีจอที่ขึ้น Waiting to send อยู่ (ส่งแล้วแต่จอออฟไลน์) ระบบรอให้เลยเส้นตายก่อน จอที่ยังไม่ออนไลน์จะถูกติ๊กไม่สำเร็จ/Offline ให้เอง จอที่ออนไลน์ทันจะติ๊กสำเร็จ'),
+    ...held.map(d => h('div', { class: 'row', style: 'padding:6px 0;border-top:1px solid var(--line,#ddd);align-items:center' },
+      h('div', { class: 'grow' }, h('b', null, d.media_name), ` • ${d.brand} • ${d.group} • ส่งแล้ว ${d.list.length - d.pend} จอ • รอ ${d.pend} จอ`,
+        h('div', { class: 'hint' }, `เส้นตาย ${fmtDT(d.holdUntil)}`)),
+      h('button', { class: 'btn', onClick: () => { (state.holdOverride = state.holdOverride || {})[d.key] = true; state.drafts = buildDrafts(); state.draftCount = state.drafts.filter(x => !x.known && !x.hold).length; updateDraftBadge(); go('drafts'); } }, 'ขึ้นร่างเลย')))) : null;
   return h('div', null,
     h('div', { class: 'row mb' }, h('h2', { class: 'sec', style: 'margin:0' }, `ร่างรอยืนยัน (${fresh.length})`), h('span', { class: 'sp' }),
       h('button', { class: 'btn', onClick: async () => { try { await refreshDrafts(true); } catch (e) { toast('รีเฟรชไม่สำเร็จ: ' + errMsg(e), true); } go('drafts'); } }, 'รีเฟรช')),
     h('div', { class: 'row', style: 'margin:4px 0;align-items:center;gap:6px' }, h('span', { class: 'muted' }, 'ถือเป็น Play Control เมื่อจอ LED รับสื่อตั้งแต่'),
       h('input', { type: 'number', min: '2', max: '10', value: String(pcMin()), style: 'width:56px', onChange: e => { store('dr_pcmin', String(Math.max(2, parseInt(e.target.value, 10) || 3))); go('drafts'); } }), h('span', { class: 'muted' }, 'ชื่อ ในงานเดียวกัน')),
+    h('div', { class: 'row', style: 'margin:4px 0;align-items:center;gap:6px;flex-wrap:wrap' }, h('span', { class: 'muted' }, 'ถือว่าจอออฟไลน์ถ้ายังรอส่งหลังส่งไป'),
+      h('input', { type: 'number', min: '0', max: '600', value: String(dlCfg().grace), style: 'width:64px', onChange: e => { store('dr_dl_grace', String(Math.max(0, parseInt(e.target.value, 10) || 30))); go('drafts'); } }),
+      h('span', { class: 'muted' }, 'นาที • ส่งก่อนเปิดร้านใช้เวลา'),
+      h('input', { type: 'time', value: store('dr_dl_time') || '10:30', style: 'width:96px', onChange: e => { store('dr_dl_time', e.target.value || '10:30'); go('drafts'); } }),
+      h('span', { class: 'muted' }, '• ร้านปิดกี่โมง'), h('input', { type: 'number', min: '11', max: '24', value: String(dlCfg().close / 60), style: 'width:56px', onChange: e => { store('dr_close_h', String(Math.max(11, parseInt(e.target.value, 10) || 20))); go('drafts'); } }), h('span', { class: 'muted' }, 'น.')),
     h('p', { class: 'muted' }, 'สร้างจากหน้า Log ของเว็บส่งสื่อโดยอัตโนมัติ 1 ร่าง = 1 สื่อ × 1 กลุ่มรีพอร์ต กด "ทำรีพอร์ต" แล้วระบบเติมฟอร์มให้ ใส่ผู้แจ้งกับรูปสื่อ ตรวจแล้วบันทึก'),
     fresh.length ? fresh.map(card) : h('div', { class: 'card muted' }, 'ยังไม่มีร่างใหม่ — เมื่อสคริปต์อ่านหน้า Log ได้งานที่ส่งใหม่ ร่างจะขึ้นที่นี่'),
-    againBox);
+    heldBox, againBox);
 }
 
 /* ============================ เริ่มทำงาน ============================ */
