@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-15.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-16.3';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -974,11 +974,20 @@ async function viewForm(existing) {
       types: new Set(existing.types && existing.types.length ? existing.types : typesFromRows), shelves: new Set(existing.shelves || []), tags: new Set(existing.tags || []),
       tagsTouched: true, mode: 'auto', pickIds: new Set(), rows: deep(existing.rows), rowSig: null, notice: '', image: { blob: null, src: existing.imgSrc || null } };
     f.rowSig = selSig(f);
+    if (existing.draftCtx) f.draft = existing.draftCtx;
   } else {
     if (!state.form) state.form = { id: null, media_name: '', job_no: '', reporter: '', received_date: todayISO(), done_date: todayISO(), types: new Set(), shelves: new Set(), tags: new Set(), tagsTouched: false, mode: 'auto', pickIds: new Set(), rows: null, rowSig: null, notice: '', image: { blob: null, src: null } };
     f = state.form; if (!f.mode) { f.mode = 'auto'; f.pickIds = new Set(); }
   }
   const orig = isEdit ? { f: { ...deep({ ...f, types: [], shelves: [], tags: [], rows: [], image: null }) }, rows: deep(existing.rows), sig: f.rowSig } : null;
+  let autoReview = false;
+  if (isEdit && existing.addRows && existing.addRows.length) {   // ส่งต่อรอบเดิม: ต่อท้ายจอใหม่ ปรับวันที่เสร็จ แล้วไปหน้าตรวจสอบเลย
+    f.rows = arrange([...f.rows, ...existing.addRows]);
+    for (const r of existing.addRows) { f.types.add(r.screen_type); if (r.shelf) f.shelves.add(r.shelf); (r.tags || []).forEach(t => f.tags.add(t)); }
+    f.rowSig = selSig(f);
+    const dd = isoLocal(f.draft.d.done); if (dd > f.done_date) f.done_date = dd;
+    existing.addRows = null; autoReview = true;
+  }
   if (!state.cases.length) { try { state.cases = await api.listCases({ brand: state.brand }); } catch (e) { /* ไม่มีรายชื่อแนะนำก็ไม่เป็นไร */ } }
   const box = h('div');
 
@@ -1096,6 +1105,7 @@ async function viewForm(existing) {
     openReview(f, orig);
   }
   draw();
+  if (autoReview) next();
   return box;
 }
 
@@ -1884,9 +1894,9 @@ function groupOfScreen(screen, brand) {
   if (/^tv\b/.test(x)) return 'TV';
   return clean(screen.screen_type) || UNKNOWN_TYPE;
 }
-// จอที่ไม่อยู่ใน roster: True บอกไม่ได้ว่า WW/Branding -> ไม่ระบุ, แบรนด์อื่นเดาจากชื่อ Device
+// จอที่ไม่อยู่ใน roster: True = ตีเป็น Acc Wall WW (ผู้ใช้ยังไม่ได้เพิ่มจอ Acc Wall WW เข้ารายชื่อ จอที่ไม่อยู่ในลิสต์จึงเป็นกลุ่มนี้), แบรนด์อื่นเดาจากชื่อ Device
 function guessTypeFromName(name, brand) {
-  if (WW_BRANDS.includes(brand)) return UNKNOWN_TYPE;
+  if (WW_BRANDS.includes(brand)) return 'Acc Wall WW';
   const n = name || '';
   if (/\bled\b/i.test(n)) return 'LED';
   if (/vdo\s*wall|video\s*wall/i.test(n)) return 'VDO WALL';
@@ -1918,10 +1928,14 @@ async function loadDraftSources(force) {
     D.rosters = rosters; D.rosterAt = now;
   }
   if (force || now - D.knownAt > 5 * 60 * 1000) {
-    const cs = await pageAll(() => sb.from('dr_cases').select('brand,media_name').order('id'));
-    const m = new Map();
-    for (const c of cs) { if (!m.has(c.brand)) m.set(c.brand, new Map()); m.get(c.brand).set(normMedia(c.media_name), c.media_name); }
-    D.cases = m;
+    const cs = await pageAll(() => sb.from('dr_cases').select('id,brand,media_name,job_no,reporter,received_date,done_date').order('id'));
+    const m = new Map(), ci = new Map();
+    for (const c of cs) {
+      if (!m.has(c.brand)) m.set(c.brand, new Map()); m.get(c.brand).set(normMedia(c.media_name), c.media_name);
+      if (!ci.has(c.brand)) ci.set(c.brand, new Map());
+      const nn = normMedia(c.media_name), arr = ci.get(c.brand).get(nn) || []; arr.push({ ...c, devs: new Set(), groups: new Set(), nrows: 0 }); ci.get(c.brand).set(nn, arr);
+    }
+    D.cases = m; D.caseIdx = ci;
     try {   // ต้องรัน update_v3.sql ก่อน ถ้ายังไม่มีก็ใช้แค่รายการงานเดิม
       const { data, error } = await sb.rpc('dr_known_media'); if (error) throw error;
       D.consumed = new Set(data.map(x => x.media_norm));
@@ -1929,6 +1943,19 @@ async function loadDraftSources(force) {
     D.knownAt = now;
   }
   state.sendRows = await pageAll(() => sb.from('dr_hd_sends').select('platform,task_id,device_id,device_name,media_name,media_norm,sent_ok,sent_time,done_time').eq('unconsumed', true).order('sent_time', { ascending: false }));
+  // สื่อที่เคยทำรีพอร์ตแล้ว: ดูว่าเคสเดิมมีจอ/กลุ่มอะไรบ้าง เพื่อแยก "ส่งต่อรอบเดิม" (จอใหม่) ออกจาก "ส่งซ้ำ" (จอเดิม)
+  const need = new Map();
+  for (const r of state.sendRows) for (const mm of (D.caseIdx || new Map()).values()) { const a = mm.get(r.media_norm); if (a) a.forEach(c => need.set(c.id, c)); }
+  const ids = [...need.keys()];
+  need.forEach(c => { c.devs.clear(); c.groups.clear(); c.nrows = 0; });
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50);
+    const rows = await pageAll(() => sb.from('dr_case_rows').select('case_id,device_id,screen_type,tags').in('case_id', chunk).order('case_id'));
+    for (const r of rows) {
+      const c = need.get(r.case_id); if (!c) continue;
+      c.nrows++; const k = normDevice(r.device_id); if (k) c.devs.add(k); c.groups.add(groupOfScreen(r, c.brand));
+    }
+  }
 }
 function guessDraftBrand(name, rows, rosters) {
   const x = lc(name);
@@ -1970,8 +1997,8 @@ function buildDrafts() {
       else if (/demo/i.test(r.device_name || '')) { ignored++; continue; }   // Demo = Highlight Stand ไม่ทำรีพอร์ต
       else {   // ไม่อยู่ในรายชื่อ
         const type = guessTypeFromName(r.device_name, brand);
-        g = groupOfScreen({ screen_type: type, tags: [] }, brand);
-        screen = { id: 'v:' + r.device_id, virtual: true, brand, store_name: clean(r.device_name) || r.device_id, province: '', screen_count: 1, screen_type: type, shelf: '', res: '', tags: [], device_id: r.device_id, screen_status: 'Online' };
+        g = groupOfScreen({ screen_type: type, tags: WW_BRANDS.includes(brand) ? ['WW'] : [] }, brand);
+        screen = { id: 'v:' + r.device_id, virtual: true, brand, store_name: clean(r.device_name) || r.device_id, province: '', screen_count: 1, screen_type: type, shelf: '', res: '', tags: WW_BRANDS.includes(brand) ? ['WW'] : [], device_id: r.device_id, screen_status: 'Online' };
       }
       const pcN = r.added ? 0 : (pcSets.get(r.platform + '|' + r.task_id + '|' + k) || { size: 0 }).size, pc = g === 'LED' && pcN >= PCN;
       if (E.moved[k]) g = E.moved[k];
@@ -1983,13 +2010,25 @@ function buildDrafts() {
     let similar = null;
     if (!known) { const b = mediaBase(norm); if (b.length >= 6) for (const [n, nm] of caseMap) if (n !== norm && mediaBase(n) === b) { similar = nm; break; } }
     for (const [g, all] of groups) {
+      // เคสเดิมของสื่อนี้ในกลุ่มเดียวกัน (ถ้ามี) ใช้แยก "ส่งต่อรอบเดิม" ออกจาก "ส่งซ้ำ"
+      const cases = ((D.caseIdx && D.caseIdx.get(brand) && D.caseIdx.get(brand).get(norm)) || []).filter(c => c.groups.has(g));
+      // สื่อเคยทำรีพอร์ตแล้วแต่ยังไม่มีกลุ่มนี้ในเคสไหนเลย (เช่น ทำ LED แล้ว Poster เพิ่งมา) = ต้องทำรีพอร์ตของกลุ่มนี้ ไม่ใช่ส่งซ้ำ
+      const gKnown = caseMap.has(norm) ? cases.length > 0 : D.consumed.has(norm);
+      const inCase = x => cases.some(c => [x.r.device_id, x.screen.device_id, ...(x.screen.old_device_ids || [])].some(id => id && c.devs.has(normDevice(id))));
       for (const isPc of [false, true]) {
-        const list = all.filter(x => !!x.pc === isPc); if (!list.length) continue;
-        const times = list.map(x => new Date(x.r.sent_time).getTime()), dones = list.map(x => new Date(x.r.done_time || x.r.sent_time).getTime());
-        out.push({ key: norm + '|' + brand + '|' + g + (isPc ? '|pc' : ''), media_norm: norm, media_name, brand, group: g, list, ignored, known: known || isPc, knownReal: known, pc: isPc, pcN: isPc ? Math.max(...list.map(x => x.pcN)) : 0, similar,
-          first: Math.min(...times), last: Math.max(...times), done: Math.max(...dones),
-          fail: list.filter(x => x.r.sent_ok === false).length, virtual: list.filter(x => x.screen.virtual).length,
-          sending: Date.now() - Math.max(...times) < IDLE_DRAFT_MS, edited: list.filter(x => x.r.added || E.moved[normDevice(x.r.device_id)]).length });
+        const list0 = all.filter(x => !!x.pc === isPc); if (!list0.length) continue;
+        const parts = (!isPc && cases.length)
+          ? [{ list: list0.filter(x => !inCase(x)), cont: true, suffix: '|cont' }, { list: list0.filter(inCase), cont: false, again: true, suffix: '|rs' }]
+          : [{ list: list0, cont: false, suffix: isPc ? '|pc' : '' }];
+        for (const part of parts) {
+          const list = part.list; if (!list.length) continue;
+          const times = list.map(x => new Date(x.r.sent_time).getTime()), dones = list.map(x => new Date(x.r.done_time || x.r.sent_time).getTime());
+          out.push({ key: norm + '|' + brand + '|' + g + part.suffix, media_norm: norm, media_name, brand, group: g, list, ignored, known: part.cont ? false : (gKnown || isPc || !!part.again), knownReal: gKnown, pc: isPc, pcN: isPc ? Math.max(...list.map(x => x.pcN)) : 0, similar,
+            cont: part.cont, cases: part.cont ? cases : [],
+            first: Math.min(...times), last: Math.max(...times), done: Math.max(...dones),
+            fail: list.filter(x => x.r.sent_ok === false).length, virtual: list.filter(x => x.screen.virtual).length,
+            sending: Date.now() - Math.max(...times) < IDLE_DRAFT_MS, edited: list.filter(x => x.r.added || E.moved[normDevice(x.r.device_id)]).length });
+        }
       }
     }
   }
@@ -2087,7 +2126,8 @@ function manageDraft(d0) {
 function guessReporter(d) {
   if (!WW_BRANDS.includes(d.brand)) return '';
   const find = re => { const r = state.reporters.find(x => re.test(x.name || '')); return r ? r.name : ''; };
-  const PAT = /พัช/, JUNG = /จุ.{0,2}ง.?จิ.{0,2}ง/;
+  const PAT = /พัช/, JUNG = /จุ.{0,2}ง.?จิ.{0,2}ง/, SAW = /^(คุณ\s*)?ซอ$/;   // คุณพัชรี = WW/LED/Acc Wall WW · คุณจุ้งจิ้ง = Branding · คุณซอ = Digital Poster
+  if (d.group === 'Digital Poster') return find(SAW);
   if (d.group === 'Acc Wall WW') return find(PAT);
   if (d.group === 'Branding') return find(JUNG);
   if (d.group === 'LED') {
@@ -2111,10 +2151,42 @@ async function openDraft(d) {
     image: { blob: null, src: null }, draft: { d, fail } };
   go('form');
 }
+function pickCase(cases, d) {
+  return new Promise(res => {
+    let m; const done = v => { res(v); m.close(); };
+    m = openModal({ title: 'เลือกเคสที่จะเพิ่มจอเข้าไป',
+      body: [h('div', { class: 'muted' }, `สื่อ "${d.media_name}" มีหลายเคส เลือกเคสที่จะต่อท้าย ${d.list.length} จอ`),
+        ...cases.map(c => h('button', { class: 'btn', style: 'display:block;width:100%;text-align:left;margin-top:8px', onClick: () => done(c) },
+          `${c.media_name} • ${c.nrows} จอ • เสร็จ ${fmtDate(c.done_date)}${c.reporter ? ' • ' + c.reporter : ''}${c.job_no ? ' • ' + c.job_no : ''}`))],
+      footer: [h('button', { class: 'btn', onClick: () => done(null) }, 'ยกเลิก')], onClose: () => res(null) });
+  });
+}
+// ส่งต่อรอบเดิม: ต่อท้ายจอใหม่เข้าเคสเดิมของสื่อนี้ แล้วเปิดหน้าตรวจสอบ (บันทึกแล้วจึงเก็บสถานะร่าง)
+async function openDraftAppend(d) {
+  const cs = d.cases || []; if (!cs.length) return openDraft(d);
+  const c = cs.length > 1 ? await pickCase(cs, d) : cs[0]; if (!c) return;
+  if (state.brand !== d.brand) { state.brand = d.brand; store('dr_brand', d.brand); state.bs = null; state.filters = { ...state.filters, q: '', type: '', tag: '' }; state.cases = []; await refreshRoster(); }
+  state.roster = state.roster.filter(s => !s.virtual);
+  const screens = [];
+  for (const x of d.list) {
+    let s = state.roster.find(z => z.id === x.screen.id);
+    if (!s && x.screen.virtual) { s = x.screen; state.roster.push(s); }
+    if (s) screens.push(s);
+  }
+  const full = await api.getCase(c.id);
+  Object.assign(full, await loadImage(full.image_path));
+  const have = new Set(full.rows.map(rowKey));
+  const fail = new Set(d.list.filter(x => x.r.sent_ok === false).map(x => normDevice(x.r.device_id)));
+  const add = screens.map(toCaseRow).filter(r => !have.has(rowKey(r)));
+  add.forEach(r => { if (fail.has(normDevice(r.device_id))) { r.success = false; r.fail = true; r.note = 'ส่งไม่สำเร็จตามหน้า Log'; } });
+  if (!add.length) return toast('จอทั้งหมดอยู่ในเคสเดิมแล้ว', true);
+  full.addRows = add; full.draftCtx = { d, fail };
+  go('form', full);
+}
 async function finishDraft(f, caseId) {
   const d = f.draft.d;
   const used = new Set(f.rows.map(r => normDevice(r.device_id)));
-  const virt = d.list.filter(x => x.screen.virtual && x.screen.screen_type !== UNKNOWN_TYPE && used.has(normDevice(x.r.device_id))).map(x => x.screen);
+  const virt = WW_BRANDS.includes(d.brand) ? [] : d.list.filter(x => x.screen.virtual && x.screen.screen_type !== UNKNOWN_TYPE && used.has(normDevice(x.r.device_id))).map(x => x.screen);
   if (virt.length) {   // จอที่เดาประเภทได้ (แบรนด์อื่น) -> เพิ่มเข้ารายชื่อของแบรนด์นี้ ส่วน "ไม่ระบุประเภท" ไม่เพิ่ม
     for (const tn of uniqList(virt.map(s => s.screen_type))) if (!typeCfg(tn)) { await api.typeInsert({ brand: d.brand, name: tn, default_res: '', shelves: [], sort: brandTypes().length + 1 }); await refreshConfig(); }
     await api.rosterInsert(virt.map(s => ({ brand: d.brand, store_no: null, store_name: s.store_name, province: '', screen_count: 1, screen_type: s.screen_type, shelf: '', res: '', tags: [], device_id: s.device_id, screen_status: 'Online' })));
@@ -2122,7 +2194,7 @@ async function finishDraft(f, caseId) {
   await markDraft(d, caseId);
   state.roster = state.roster.filter(s => !s.virtual);
   await refreshRoster();
-  if (state.draftSrc) state.draftSrc.rosterAt = 0;
+  if (state.draftSrc) { state.draftSrc.rosterAt = 0; state.draftSrc.knownAt = 0; }
   await refreshDrafts(false).catch(() => {});
 }
 const fmtDT = ms => { const d = new Date(ms); return `${d.getDate()} ${TH_SHORT[d.getMonth()]} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
@@ -2139,16 +2211,19 @@ async function viewDrafts() {
           h('div', { style: 'font-weight:700;font-size:16px' }, d.media_name),
           h('div', { class: 'chips sm', style: 'margin-top:6px' },
             h('span', { class: 'badge tag' }, d.group), h('span', { class: 'badge' }, `${d.list.length} จอ`),
+            d.cont ? h('span', { class: 'badge tag2' }, 'ส่งต่อรอบเดิม (จอใหม่ของสื่อที่เคยทำรีพอร์ตแล้ว)') : null,
             d.pc ? h('span', { class: 'badge tag2' }, `Play Control (LED รับ ${d.pcN} สื่อพร้อมกัน)`) : null,
             d.fail ? h('span', { class: 'badge bad' }, `ส่งไม่สำเร็จ ${d.fail}`) : null,
             d.virtual ? h('span', { class: 'badge tag2' }, `ไม่อยู่ในรายชื่อ ${d.virtual} (` + 'ประเภทเดาจากชื่อหรือไม่ระบุ ควร Import รายชื่อ/แท็กของแบรนด์นี้' + ')') : null,
             d.sending ? h('span', { class: 'badge tag2' }, 'เพิ่งส่ง อาจยังส่งไม่ครบ') : null,
             d.edited ? h('span', { class: 'badge tag2' }, `แก้เอง ${d.edited} จอ`) : null),
           h('div', { class: 'hint' }, `ส่งเมื่อ ${fmtDT(d.first)}${d.last - d.first > 60000 ? ' – ' + fmtDT(d.last) : ''}` + (d.ignored ? ` • ข้ามจอ Demo ${d.ignored}` : '')),
-          d.similar ? h('div', { class: 'hint' }, `คล้ายสื่อที่เคยทำรีพอร์ต: "${d.similar}" (อาจเป็นการต่ออายุ)`) : null),
+          d.similar ? h('div', { class: 'hint' }, `คล้ายสื่อที่เคยทำรีพอร์ต: "${d.similar}" (อาจเป็นการต่ออายุ)`) : null,
+          d.cont ? h('div', { class: 'hint' }, 'เคสเดิม: ' + d.cases.map(c => `${c.media_name} • ${c.nrows} จอ • เสร็จ ${fmtDate(c.done_date)}${c.reporter ? ' • ' + c.reporter : ''}`).join(' | ')) : null),
         h('div', { class: 'f', style: 'min-width:110px' }, 'แบรนด์', sel),
         h('button', { class: 'btn', onClick: () => manageDraft(d) }, 'จัดการจอ'),
-        h('button', { class: 'btn pri', onClick: () => openDraft(d) }, 'ทำรีพอร์ต'),
+        d.cont ? h('button', { class: 'btn pri', onClick: () => openDraftAppend(d).catch(e => toast('เปิดเคสเดิมไม่สำเร็จ: ' + errMsg(e), true)) }, 'เพิ่มเข้าเคสเดิม') : null,
+        h('button', { class: d.cont ? 'btn' : 'btn pri', onClick: () => openDraft(d) }, d.cont ? 'ทำรีพอร์ตใหม่' : 'ทำรีพอร์ต'),
         h('button', { class: 'btn', onClick: async () => {
           if (!await confirmDialog({ title: 'ข้ามร่างนี้?', lines: [`"${d.media_name}" • ${d.group} • ${d.list.length} จอ`, 'จะไม่ทำรีพอร์ต และไม่ขึ้นเป็นร่างอีก'], okText: 'ข้าม' })) return;
           try { await dismissDrafts([d]); go('drafts'); } catch (e) { toast('ไม่สำเร็จ: ' + errMsg(e), true); }
