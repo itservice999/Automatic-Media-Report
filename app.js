@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-16.4';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-18.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -1054,7 +1054,7 @@ async function viewForm(existing) {
       return wrap;
     }
     box.replaceChildren(
-      f.draft ? h('div', { class: 'note' }, `ร่างจากหน้า Log: ${f.draft.d.group} • ${f.draft.d.list.length} จอ ติ๊กจอที่ส่งจริงไว้ให้แล้ว (ส่งไม่สำเร็จจะติ๊กเป็น "ไม่สำเร็จ") ใส่ผู้แจ้งและรูปสื่อ แล้วกดตรวจสอบ`) : null,
+      f.draft ? h('div', { class: 'note' }, f.draft.full ? `ร่างจากหน้า Log: ${f.draft.d.group} • อ่านเจอใน Log ${f.draft.d.list.length} จอ ตารางแสดงจอ ${f.draft.d.group} ครบทุกจอในรายชื่อ ติ๊กเฉพาะจอที่อ่านเจอ (ส่งไม่สำเร็จ/ออฟไลน์ติ๊ก "ไม่สำเร็จ") จอที่ไม่เจอเว้นว่าง ใส่ผู้แจ้งและรูปสื่อ แล้วกดตรวจสอบ` : `ร่างจากหน้า Log: ${f.draft.d.group} • ${f.draft.d.list.length} จอ ติ๊กจอที่ส่งจริงไว้ให้แล้ว (ส่งไม่สำเร็จจะติ๊กเป็น "ไม่สำเร็จ") ใส่ผู้แจ้งและรูปสื่อ แล้วกดตรวจสอบ`) : null,
       isEdit || f.draft ? null : h('div', { class: 'card' }, h('h2', { class: 'sec' }, 'วางข้อความแจ้ง (ไม่ต้องพิมพ์ทีละช่อง)'), h('div', { class: 'f' }, ta),
         h('div', { class: 'row', style: 'margin-top:8px' },
           h('button', { class: 'btn pri', onClick: () => { parseNotice(f, ta.value); draw(); } }, 'ดึงข้อมูลใส่ฟอร์ม'),
@@ -1904,6 +1904,7 @@ function applyDraftState(r, ctx) {
   else if (v === 'off') { r.success = false; r.fail = true; r.note = r.note || 'ออฟไลน์ (Waiting to send เกินเวลา)'; r.screen_status = 'Offline'; }
   else if (v === 'pend') { r.success = false; r.fail = false; r.note = r.note || 'รอออนไลน์ (Waiting to send)'; r.screen_status = 'Offline'; }
   else if (v === 'ok') r.screen_status = 'Online';
+  else if (ctx.full) { r.success = false; r.fail = false; }   // ตารางครบทุกจอ: จอที่ไม่เจอใน Log ไม่ติ๊กอะไร
 }
 const normMedia = s => String(s || '').toLowerCase().replace(/\s+/g, '');
 const mediaBase = n => n.replace(/(ex|exp)[^a-z].*$|(ex|exp)\d.*$/i, '');
@@ -1913,6 +1914,7 @@ function isoLocal(ts) { const d = new Date(ts); return `${d.getFullYear()}-${pad
 // True: LED / Digital Poster / Acc Wall WW (Acc Wall ที่ติดแท็ก WW) / Branding (Kiosk + VDO WALL + Acc Wall ที่ไม่ใช่ WW)
 // แบรนด์อื่น: LED / VDO WALL / TV ตามประเภทใน roster
 const UNKNOWN_TYPE = 'ไม่ระบุประเภท';
+const FULL_TABLE_GROUPS = ['LED', 'Digital Poster'];   // รีพอร์ตกลุ่มนี้แสดงจอครบทุกจอใน roster: ติ๊กตามที่อ่านเจอใน Log จอที่ไม่เจอเว้นว่าง
 function groupOfScreen(screen, brand) {
   const x = lc(screen.screen_type), tags = (screen.tags || []).map(t => lc(t));
   if (x === UNKNOWN_TYPE) return UNKNOWN_TYPE;
@@ -2185,8 +2187,12 @@ async function openDraft(d) {
     if (s) ids.add(s.id);
   }
   const ctx = draftStateCtx(d);
+  // LED / Digital Poster (ไม่ใช่ส่งต่อรอบเดิม): เปิดแบบ "ติ๊กอัตโนมัติตามประเภทจอ" ให้เห็นจอครบทุกจอของกลุ่มใน roster
+  const fullTypes = new Set();
+  if (FULL_TABLE_GROUPS.includes(d.group) && !d.cont) state.roster.forEach(s => { if (s.screen_type !== UNKNOWN_TYPE && groupOfScreen(s, d.brand) === d.group) fullTypes.add(s.screen_type); });
+  const full = fullTypes.size > 0; ctx.full = full;
   state.form = { id: null, media_name: d.media_name, job_no: '', reporter: guessReporter(d), received_date: isoLocal(d.first), done_date: isoLocal(d.done),
-    types: new Set(), shelves: new Set(), tags: new Set(), tagsTouched: true, mode: 'pick', pickIds: ids, pickQ: '', rows: null, rowSig: null, notice: '',
+    types: full ? fullTypes : new Set(), shelves: new Set(), tags: new Set(), tagsTouched: true, mode: full ? 'auto' : 'pick', pickIds: ids, pickQ: '', rows: null, rowSig: null, notice: '',
     image: { blob: null, src: null }, draft: ctx };
   go('form');
 }
