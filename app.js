@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-18.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-21.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -2024,8 +2024,14 @@ function buildDrafts() {
     const brand = state.draftBrand[norm] || guessDraftBrand(media_name, rows, D.rosters);
     const idx = D.rosters.get(brand) || new Map();
     const groups = new Map(); let ignored = 0;
-    const latest = new Map();   // Device ID ละ 1 แถว (เอาครั้งล่าสุด)
-    for (const r of rows) { const k = normDevice(r.device_id); const p = latest.get(k); if (!p || new Date(r.sent_time) > new Date(p.sent_time)) latest.set(k, r); }
+    // Device ID ละ 1 แถว: ถ้าเคยส่งสำเร็จรอบใดรอบหนึ่ง ใช้ครั้งล่าสุดที่สำเร็จ (กันรอบเซอร์วิสที่พลาดมาทับ) ไม่เคยสำเร็จเลยค่อยใช้ครั้งล่าสุด
+    const latest = new Map(), okRow = new Map(), newer = (x, y) => !y || new Date(x.sent_time) > new Date(y.sent_time);
+    for (const r of rows) {
+      const k = normDevice(r.device_id);
+      if (newer(r, latest.get(k))) latest.set(k, r);
+      if (sendState(r) === 'ok' && newer(r, okRow.get(k))) okRow.set(k, r);
+    }
+    for (const [k, r] of okRow) latest.set(k, r);
     const E = state.draftEdits[norm + '|' + brand] || { moved: {}, added: {} };
     const t0 = rows.reduce((m, r) => { const t = new Date(r.sent_time).getTime(); return t < m ? t : m; }, Infinity), iso0 = new Date(t0).toISOString();
     for (const [k, screen] of Object.entries(E.added)) if (!latest.has(k)) latest.set(k, { device_id: screen.device_id, device_name: screen.store_name, media_name, media_norm: norm, sent_ok: true, sent_time: iso0, done_time: iso0, added: true });
