@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-21.2';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-22.2';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -2009,6 +2009,26 @@ function guessDraftBrand(name, rows, rosters) {
 }
 // Play Control: จอ LED รับสื่อตั้งแต่ N ชื่อขึ้นไปในงาน (Task) เดียวกัน = ปรับวันเล่นของสื่อเดิม ไม่ใช่ส่งสื่อใหม่ (LED ส่งทีละ 1-2 สื่อเท่านั้น)
 const pcMin = () => Math.max(2, parseInt(store('dr_pcmin'), 10) || 3);
+// จอที่ไม่อยู่ใน roster: ส่งงานละกลุ่ม ดูจอที่รู้จักในงานเดียวกัน ถ้ากลุ่มใดมี >= 70% ให้จอใหม่เข้ากลุ่มนั้น
+const AUTO_ADD_GROUPS = ['LED', 'Digital Poster'];   // กลุ่มที่แยกจากประเภทจอ เพิ่มเข้า roster ตอนบันทึกได้ (กลุ่มที่แยกจากแท็กเดาแท็กไม่ได้ จึงไม่เพิ่มให้)
+function typeOfGroup(idx, g) {
+  const c = new Map();
+  for (const s of idx.values()) if (s.screen_type && groupOfScreen(s, s.brand) === g) c.set(s.screen_type, (c.get(s.screen_type) || 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || g;
+}
+function taskGroups(idx) {   // taskKey -> { g: กลุ่มที่เป็นส่วนใหญ่, n: จำนวนจอที่รู้จักในงาน }
+  const per = new Map();
+  for (const r of state.sendRows || []) {
+    const s = idx.get(normDevice(r.device_id)); if (!s) continue;
+    const g = groupOfScreen(s, s.brand); if (g === UNKNOWN_TYPE) continue;
+    const k = r.platform + '|' + r.task_id; if (!per.has(k)) per.set(k, { devs: new Set(), by: new Map() });
+    const o = per.get(k), d = normDevice(r.device_id); if (o.devs.has(d)) continue;
+    o.devs.add(d); o.by.set(g, (o.by.get(g) || 0) + 1);
+  }
+  const out = new Map();
+  for (const [k, o] of per) { const [g, c] = [...o.by.entries()].sort((a, b) => b[1] - a[1])[0]; if (c / o.devs.size >= 0.7) out.set(k, { g, n: o.devs.size }); }
+  return out;
+}
 function buildDrafts() {
   const D = state.draftSrc, byMedia = new Map(), out = [];
   const pcSets = new Map();
@@ -2023,6 +2043,7 @@ function buildDrafts() {
     const media_name = Object.entries(names).sort((a, b) => b[1] - a[1])[0][0];
     const brand = state.draftBrand[norm] || guessDraftBrand(media_name, rows, D.rosters);
     const idx = D.rosters.get(brand) || new Map();
+    const tGroups = taskGroups(idx), pType = typeOfGroup(idx, 'Digital Poster');
     const groups = new Map(); let ignored = 0;
     // Device ID ละ 1 แถว: ถ้าเคยส่งสำเร็จรอบใดรอบหนึ่ง ใช้ครั้งล่าสุดที่สำเร็จ (กันรอบเซอร์วิสที่พลาดมาทับ) ไม่เคยสำเร็จเลยค่อยใช้ครั้งล่าสุด
     const latest = new Map(), okRow = new Map(), newer = (x, y) => !y || new Date(x.sent_time) > new Date(y.sent_time);
@@ -2039,13 +2060,17 @@ function buildDrafts() {
       let screen = idx.get(k), g;
       if (screen) g = groupOfScreen(screen, brand);
       else if (/demo/i.test(r.device_name || '')) { ignored++; continue; }   // Demo = Highlight Stand ไม่ทำรีพอร์ต
-      else {   // ไม่อยู่ในรายชื่อ
+      else if (tGroups.has(r.platform + '|' + r.task_id) && !r.added && (WW_BRANDS.includes(brand) || (guessTypeFromName(r.device_name, brand) === UNKNOWN_TYPE && tGroups.get(r.platform + '|' + r.task_id).n >= 2))) {   // จอใหม่ในงานที่ส่วนใหญ่เป็นกลุ่มเดียว = กลุ่มนั้น
+        const tg = tGroups.get(r.platform + '|' + r.task_id); g = tg.g;
+        screen = { id: 'v:' + r.device_id, virtual: true, newP: true, guess1: tg.n < 2, autoAdd: AUTO_ADD_GROUPS.includes(g), brand, store_name: clean(r.device_name) || r.device_id, province: '', screen_count: 1, screen_type: typeOfGroup(idx, g), shelf: '', res: '', tags: g === 'Acc Wall WW' ? ['WW'] : [], device_id: r.device_id, screen_status: 'Online' };
+      } else {   // ไม่อยู่ในรายชื่อ
         const type = guessTypeFromName(r.device_name, brand);
         g = groupOfScreen({ screen_type: type, tags: WW_BRANDS.includes(brand) ? ['WW'] : [] }, brand);
         screen = { id: 'v:' + r.device_id, virtual: true, brand, store_name: clean(r.device_name) || r.device_id, province: '', screen_count: 1, screen_type: type, shelf: '', res: '', tags: WW_BRANDS.includes(brand) ? ['WW'] : [], device_id: r.device_id, screen_status: 'Online' };
       }
       const pcN = r.added ? 0 : (pcSets.get(r.platform + '|' + r.task_id + '|' + k) || { size: 0 }).size, pc = g === 'LED' && pcN >= PCN;
       if (E.moved[k]) g = E.moved[k];
+      if (g === 'Digital Poster' && screen.virtual && groupOfScreen(screen, brand) !== 'Digital Poster') screen = { ...screen, screen_type: pType, tags: [], newP: true, autoAdd: true };   // ย้ายจอที่ไม่อยู่ในลิสต์มา Poster
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push({ r, screen, pc, pcN });
     }
@@ -2073,7 +2098,7 @@ function buildDrafts() {
             holdUntil: pending.length ? Math.max(...pending.map(x => offlineDeadline(x.r.sent_time).getTime())) : 0, media_norm: norm, media_name, brand, group: g, list, ignored, known: part.cont ? false : (gKnown || isPc || !!part.again), knownReal: gKnown, pc: isPc, pcN: isPc ? Math.max(...list.map(x => x.pcN)) : 0, similar,
             cont: part.cont, cases: part.cont ? cases : [],
             first: Math.min(...times), last: Math.max(...times), done: Math.max(...dones),
-            fail: list.filter(x => sendState(x.r) === 'failed').length, virtual: list.filter(x => x.screen.virtual).length,
+            fail: list.filter(x => sendState(x.r) === 'failed').length, virtual: list.filter(x => x.screen.virtual).length, newP: list.filter(x => x.screen.newP).length,
             sending: Date.now() - Math.max(...times) < IDLE_DRAFT_MS, edited: list.filter(x => x.r.added || E.moved[normDevice(x.r.device_id)]).length });
         }
       }
@@ -2171,12 +2196,13 @@ function manageDraft(d0) {
       h('div', { class: 'hint' }, `${d.media_name} • ${d.brand} • กลุ่ม "${d.group}" • ${d.list.length} จอ`),
       h('div', { style: 'margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
         h('span', { class: 'muted' }, 'รวมทั้งกลุ่มนี้ไปที่'),
-        groupSel(d, d.group, async v => { const t = await target(v); if (!t || t === d.group) return; moveDevices(d, d.list.map(x => normDevice(x.r.device_id)), t); rebuild(); })),
+        groupSel(d, d.group, async v => { const t = await target(v); if (!t || t === d.group) return; moveDevices(d, d.list.map(x => normDevice(x.r.device_id)), t); rebuild(); }),
+        d.group !== 'Digital Poster' && d.list.some(x => x.screen.virtual) ? h('button', { class: 'btn', title: 'ย้ายเฉพาะจอที่ไม่อยู่ในรายชื่อของร่างนี้ไปกลุ่ม Digital Poster', onClick: () => { moveDevices(d, d.list.filter(x => x.screen.virtual).map(x => normDevice(x.r.device_id)), 'Digital Poster'); rebuild(); } }, 'ย้ายจอที่ไม่อยู่ในรายชื่อไป Poster') : null),
       ...list.map(x => h('div', { class: 'row', style: 'padding:6px 0;border-top:1px solid #eee;gap:8px;align-items:center' },
         h('div', { class: 'grow' },
           h('div', { style: 'font-weight:600' }, x.screen.store_name || x.r.device_name || x.r.device_id,
             x.r.added ? h('span', { class: 'badge tag2', style: 'margin-left:6px' }, 'เพิ่มเอง') : null,
-            x.screen.virtual ? h('span', { class: 'badge tag2', style: 'margin-left:6px' }, 'ไม่อยู่ในรายชื่อ') : null),
+            x.screen.virtual ? h('span', { class: 'badge tag2', style: 'margin-left:6px' }, x.screen.newP ? 'ใหม่ ยังไม่อยู่ในลิสต์' + (x.screen.guess1 ? ' (เดาจากจอเดียว)' : '') : 'ไม่อยู่ในรายชื่อ') : null),
           h('div', { class: 'hint' }, [x.screen.screen_type, (x.screen.tags || []).join('/'), x.r.device_id].filter(Boolean).join(' • '))),
         groupSel(d, d.group, async v => { const t = await target(v); if (!t || t === d.group) return; moveDevices(d, [normDevice(x.r.device_id)], t); rebuild(); }),
         h('button', { class: 'btn warn', title: 'เอาจอนี้ออกจากร่าง', onClick: async () => {
@@ -2262,7 +2288,7 @@ async function openDraftAppend(d) {
 async function finishDraft(f, caseId) {
   const d = f.draft.d;
   const used = new Set(f.rows.map(r => normDevice(r.device_id)));
-  const virt = WW_BRANDS.includes(d.brand) ? [] : d.list.filter(x => x.screen.virtual && x.screen.screen_type !== UNKNOWN_TYPE && used.has(normDevice(x.r.device_id))).map(x => x.screen);
+  const virt = WW_BRANDS.includes(d.brand) ? d.list.filter(x => x.screen.virtual && x.screen.newP && x.screen.autoAdd && used.has(normDevice(x.r.device_id))).map(x => x.screen) : d.list.filter(x => x.screen.virtual && x.screen.screen_type !== UNKNOWN_TYPE && used.has(normDevice(x.r.device_id))).map(x => x.screen);
   if (virt.length) {   // จอที่เดาประเภทได้ (แบรนด์อื่น) -> เพิ่มเข้ารายชื่อของแบรนด์นี้ ส่วน "ไม่ระบุประเภท" ไม่เพิ่ม
     for (const tn of uniqList(virt.map(s => s.screen_type))) if (!typeCfg(tn)) { await api.typeInsert({ brand: d.brand, name: tn, default_res: '', shelves: [], sort: brandTypes().length + 1 }); await refreshConfig(); }
     await api.rosterInsert(virt.map(s => ({ brand: d.brand, store_no: null, store_name: s.store_name, province: '', screen_count: 1, screen_type: s.screen_type, shelf: '', res: '', tags: [], device_id: s.device_id, screen_status: 'Online' })));
@@ -2292,7 +2318,8 @@ async function viewDrafts() {
             d.fail ? h('span', { class: 'badge bad' }, `ส่งไม่สำเร็จ ${d.fail}`) : null,
             d.off ? h('span', { class: 'badge bad' }, `ออฟไลน์ ${d.off} (รอส่งเกินเวลา)`) : null,
             d.pend ? h('span', { class: 'badge tag2' }, `รอออนไลน์ ${d.pend} (ยังไม่ติ๊ก)`) : null,
-            d.virtual ? h('span', { class: 'badge tag2' }, `ไม่อยู่ในรายชื่อ ${d.virtual} (` + 'ประเภทเดาจากชื่อหรือไม่ระบุ ควร Import รายชื่อ/แท็กของแบรนด์นี้' + ')') : null,
+            d.newP ? h('span', { class: 'badge tag2' }, `จอใหม่ ${d.newP} (ยังไม่อยู่ในลิสต์ จัดตามจอส่วนใหญ่ในงานเดียวกัน` + (AUTO_ADD_GROUPS.includes(d.group) ? ' • จะเพิ่มเข้าลิสต์เมื่อกดบันทึกรีพอร์ต)' : ' • กลุ่มนี้เดาแท็กไม่ได้ ต้องเพิ่มเข้าลิสต์เองที่ จัดการจอ)')) : null,
+            d.virtual - d.newP > 0 ? h('span', { class: 'badge tag2' }, `ไม่อยู่ในรายชื่อ ${d.virtual - d.newP} (` + 'ประเภทเดาจากชื่อหรือไม่ระบุ ควร Import รายชื่อ/แท็กของแบรนด์นี้' + ')') : null,
             d.sending ? h('span', { class: 'badge tag2' }, 'เพิ่งส่ง อาจยังส่งไม่ครบ') : null,
             d.edited ? h('span', { class: 'badge tag2' }, `แก้เอง ${d.edited} จอ`) : null),
           h('div', { class: 'hint' }, `ส่งเมื่อ ${fmtDT(d.first)}${d.last - d.first > 60000 ? ' – ' + fmtDT(d.last) : ''}` + (d.ignored ? ` • ข้ามจอ Demo ${d.ignored}` : '')),
