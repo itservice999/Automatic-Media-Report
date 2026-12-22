@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-21.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-21.2';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -2098,6 +2098,31 @@ async function markDraft(d, value) {
 async function dismissDrafts(list) {
   for (const d of list) await markDraft(d, 'dismissed');
 }
+// รวมสื่อ: เปลี่ยนชื่อสื่อ (เฉพาะข้อมูลที่ยังไม่ถูกใช้) ของร่างนี้ให้เป็นชื่อเดียวกับร่างปลายทาง แล้วสร้างร่างใหม่ → จอทั้งสองชุดอยู่ร่างเดียวกัน (จอซ้ำนับแถวเดียวตามกติกาเดิม)
+async function mergeDraft(d) {
+  const seen = new Map();
+  for (const x of state.drafts) if (x.brand === d.brand && x.media_norm !== d.media_norm && !x.known) {
+    const e = seen.get(x.media_norm) || { media_norm: x.media_norm, media_name: x.media_name, groups: [], n: 0 };
+    e.groups.push(x.group); e.n += x.list.length; seen.set(x.media_norm, e);
+  }
+  const cands = [...seen.values()];
+  if (!cands.length) return toast('ไม่มีร่างอื่นของแบรนด์นี้ให้รวมด้วย', true);
+  const target = await new Promise(res => {
+    let m; const done = v => { res(v); m.close(); };
+    m = openModal({ title: `รวม "${d.media_name}" เข้ากับสื่อไหน?`,
+      body: [h('div', { class: 'muted' }, `จอของ "${d.media_name}" (${d.list.length} จอ) จะไปอยู่ในร่างของสื่อที่เลือก ใช้ชื่อสื่อของปลายทาง`),
+        ...cands.map(c => h('button', { class: 'btn', style: 'display:block;width:100%;text-align:left;margin-top:8px', onClick: () => done(c) },
+          `${c.media_name} • ${[...new Set(c.groups)].join(', ')} • ${c.n} จอ`))],
+      footer: [h('button', { class: 'btn', onClick: () => done(null) }, 'ยกเลิก')], onClose: () => res(null) });
+  });
+  if (!target) return;
+  if (!await confirmDialog({ title: 'รวมสื่อ?', lines: [`"${d.media_name}" → "${target.media_name}"`, 'จะเปลี่ยนชื่อสื่อในข้อมูลที่เก็บจาก Log (เฉพาะที่ยังไม่ได้ทำรีพอร์ต) แล้วสองร่างจะเป็นร่างเดียวกัน', 'ทำย้อนกลับไม่ได้จากหน้านี้'], okText: 'รวมเลย' })) return;
+  const { error } = await sb.from('dr_hd_sends').update({ media_name: target.media_name }).eq('media_norm', d.media_norm).eq('unconsumed', true);
+  if (error) return toast('รวมไม่สำเร็จ: ' + errMsg(error), true);
+  Object.keys(state.draftEdits).forEach(k => { if (k.startsWith(d.media_norm + '|')) delete state.draftEdits[k]; });
+  delete state.draftBrand[d.media_norm];
+  await refreshDrafts(true); toast('รวมเป็นร่างเดียวแล้ว'); go('drafts');
+}
 
 /* ---- แก้ร่างเอง: เพิ่ม/ลบจอ ย้ายกลุ่ม รวมกลุ่ม สร้างกลุ่มใหม่ ---- */
 const NEW_GROUP = '__new__';
@@ -2275,6 +2300,7 @@ async function viewDrafts() {
           d.cont ? h('div', { class: 'hint' }, 'เคสเดิม: ' + d.cases.map(c => `${c.media_name} • ${c.nrows} จอ • เสร็จ ${fmtDate(c.done_date)}${c.reporter ? ' • ' + c.reporter : ''}`).join(' | ')) : null),
         h('div', { class: 'f', style: 'min-width:110px' }, 'แบรนด์', sel),
         h('button', { class: 'btn', onClick: () => manageDraft(d) }, 'จัดการจอ'),
+        h('button', { class: 'btn', onClick: () => mergeDraft(d).catch(e => toast('รวมไม่สำเร็จ: ' + errMsg(e), true)) }, 'รวมเข้ากับ…'),
         d.cont ? h('button', { class: 'btn pri', onClick: () => openDraftAppend(d).catch(e => toast('เปิดเคสเดิมไม่สำเร็จ: ' + errMsg(e), true)) }, 'เพิ่มเข้าเคสเดิม') : null,
         h('button', { class: d.cont ? 'btn' : 'btn pri', onClick: () => openDraft(d) }, d.cont ? 'ทำรีพอร์ตใหม่' : 'ทำรีพอร์ต'),
         h('button', { class: 'btn', onClick: async () => {
