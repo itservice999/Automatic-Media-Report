@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-22.2';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-22.3';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -2142,6 +2142,17 @@ async function mergeDraft(d) {
   });
   if (!target) return;
   if (!await confirmDialog({ title: 'รวมสื่อ?', lines: [`"${d.media_name}" → "${target.media_name}"`, 'จะเปลี่ยนชื่อสื่อในข้อมูลที่เก็บจาก Log (เฉพาะที่ยังไม่ได้ทำรีพอร์ต) แล้วสองร่างจะเป็นร่างเดียวกัน', 'ทำย้อนกลับไม่ได้จากหน้านี้'], okText: 'รวมเลย' })) return;
+  // จอเดียวกันในงานเดียวกันที่มีทั้งสองชื่อ (ส่ง 2 โปรแกรมสื่อเดียวกัน) เปลี่ยนชื่อตรงๆ ไม่ได้ (คีย์ซ้ำ) -> แถวของชื่อที่ถูกรวมถือว่าซ้ำ ตัดออกจากร่าง ส่วนจอที่เหลือเปลี่ยนชื่อ
+  const keyOf = r => r.platform + '|' + r.task_id + '|' + normDevice(r.device_id);
+  try {
+    const src = await pageAll(() => sb.from('dr_hd_sends').select('platform,task_id,device_id,media_name').eq('media_norm', d.media_norm).eq('unconsumed', true).order('task_id'));
+    const have = new Set((await pageAll(() => sb.from('dr_hd_sends').select('platform,task_id,device_id').eq('media_norm', target.media_norm).eq('media_name', target.media_name).order('task_id'))).map(keyOf));
+    const dup = src.filter(r => have.has(keyOf(r)));
+    for (let i = 0; i < dup.length; i += 10) await Promise.all(dup.slice(i, i + 10).map(async r => {
+      const { error } = await sb.from('dr_hd_sends').update({ consumed: { _removed: 'dismissed' } }).eq('platform', r.platform).eq('task_id', r.task_id).eq('device_id', r.device_id).eq('media_name', r.media_name);
+      if (error) throw error;
+    }));
+  } catch (e) { return toast('รวมไม่สำเร็จ: ' + errMsg(e), true); }
   const { error } = await sb.from('dr_hd_sends').update({ media_name: target.media_name }).eq('media_norm', d.media_norm).eq('unconsumed', true);
   if (error) return toast('รวมไม่สำเร็จ: ' + errMsg(error), true);
   Object.keys(state.draftEdits).forEach(k => { if (k.startsWith(d.media_norm + '|')) delete state.draftEdits[k]; });
