@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-23.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-23.2';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -2268,6 +2268,13 @@ async function openDraft(d) {
   state.form = { id: null, media_name: d.media_name, job_no: '', reporter: guessReporter(d), received_date: isoLocal(d.first), done_date: isoLocal(d.done),
     types: full ? fullTypes : new Set(), shelves: new Set(), tags: new Set(), tagsTouched: true, mode: full ? 'auto' : 'pick', pickIds: ids, pickQ: '', rows: null, rowSig: null, notice: '',
     image: { blob: null, src: null }, draft: ctx };
+  // รูปสื่อที่สคริปต์เก็บไว้ครั้งแรกที่เจอสื่อนี้ (ถ้ามี) — ใส่ให้ในร่างเลย ผู้ใช้เปลี่ยนได้
+  try {
+    const n0 = normMedia(d.media_name), cand = [...new Set([n0, n0.replace(/\(new\)$/, '')])];
+    const { data } = await sb.from('dr_media_images').select('media_norm,image').in('media_norm', cand);
+    const hit = (data || []).sort((x, y) => cand.indexOf(x.media_norm) - cand.indexOf(y.media_norm))[0];
+    if (hit && /^data:image\//.test(hit.image)) { const blob = await (await fetch(hit.image)).blob(); state.form.image = { blob, src: hit.image }; }
+  } catch (e) { /* ไม่มีตาราง/รูป: ข้าม ใช้วางรูปเองได้ */ }
   go('form');
 }
 function pickCase(cases, d) {
