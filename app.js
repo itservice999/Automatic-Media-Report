@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-23.2';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-23.3';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -2251,6 +2251,12 @@ function guessReporter(d) {
   }
   return '';
 }
+// แปลง data URL เป็น Blob โดยไม่ใช้ fetch (หน้าเว็บบล็อก fetch ไปที่ data: ด้วย CSP)
+function dataUrlToBlob(u) {
+  const i = u.indexOf(','), mime = (u.slice(5, i).split(';')[0]) || 'image/jpeg', bin = atob(u.slice(i + 1)), a = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
+  return new Blob([a], { type: mime });
+}
 async function openDraft(d) {
   if (state.brand !== d.brand) { state.brand = d.brand; store('dr_brand', d.brand); state.bs = null; state.filters = { ...state.filters, q: '', type: '', tag: '' }; state.cases = []; await refreshRoster(); }
   state.roster = state.roster.filter(s => !s.virtual);
@@ -2273,7 +2279,7 @@ async function openDraft(d) {
     const n0 = normMedia(d.media_name), cand = [...new Set([n0, n0.replace(/\(new\)$/, '')])];
     const { data } = await sb.from('dr_media_images').select('media_norm,image').in('media_norm', cand);
     const hit = (data || []).sort((x, y) => cand.indexOf(x.media_norm) - cand.indexOf(y.media_norm))[0];
-    if (hit && /^data:image\//.test(hit.image)) { const blob = await (await fetch(hit.image)).blob(); state.form.image = { blob, src: hit.image }; }
+    if (hit && /^data:image\//.test(hit.image)) { const blob = dataUrlToBlob(hit.image); state.form.image = { blob, src: hit.image }; }
   } catch (e) { /* ไม่มีตาราง/รูป: ข้าม ใช้วางรูปเองได้ */ }
   go('form');
 }
