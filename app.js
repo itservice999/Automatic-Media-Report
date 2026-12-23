@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-22.3';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-23.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -1139,7 +1139,13 @@ function openReview(f, orig) {
       h('div', { class: 'note' }, 'ระบบติ๊ก "สำเร็จ" ให้ทุกจอตามที่เลือกแล้ว ถ้าจอไหนไม่ถูก ติ๊กออก หรือติ๊ก "ไม่สำเร็จ" พร้อมหมายเหตุได้ เลขสาขานับใหม่ตามรีพอร์ตนี้ จอของสาขาเดียวกันใช้เลขเดียวกัน'),
       h('div', { class: 'row' },
         h('button', { class: 'btn sm', onClick: () => setAll(r => { r.success = true; r.fail = false; }) }, 'ติ๊กสำเร็จทั้งหมด'),
-        h('button', { class: 'btn sm', onClick: () => setAll(r => { r.success = false; r.fail = false; }) }, 'ล้างติ๊กทั้งหมด')),
+        h('button', { class: 'btn sm', onClick: () => setAll(r => { r.success = false; r.fail = false; }) }, 'ล้างติ๊กทั้งหมด'),
+        f.draft && f.draft.full ? h('button', { class: 'btn sm warn', title: 'จอที่ไม่เจอใน Log เลย (ช่องว่าง ไม่มีหมายเหตุ) จะติ๊ก "ไม่สำเร็จ" และสถานะ Offline', onClick: () => {
+          const blank = f.rows.filter(r => !r.success && !r.fail && !r.note);
+          if (!blank.length) return toast('ไม่มีจอที่ว่างอยู่', true);
+          blank.forEach(r => { r.fail = true; r.screen_status = 'Offline'; r.note = 'ไม่พบในระบบส่งสื่อ (จอหลุดจากระบบ)'; });
+          redraw(); toast(`ตั้ง ${blank.length} จอที่ไม่เจอใน Log เป็น ไม่สำเร็จ / Offline แล้ว`);
+        } }, 'จอที่ไม่เจอใน Log → ไม่สำเร็จ/Offline') : null),
       addBox, holder],
     footer: [sum, h('span', { class: 'sp' }), h('button', { class: 'btn', onClick: () => m.close() }, '← ย้อนกลับไปแก้ฟอร์ม'), saveBtn]
   });
