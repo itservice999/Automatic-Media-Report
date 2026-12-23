@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-23.3';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-23.5';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -1054,7 +1054,7 @@ async function viewForm(existing) {
       return wrap;
     }
     box.replaceChildren(
-      f.draft ? h('div', { class: 'note' }, f.draft.full ? `ร่างจากหน้า Log: ${f.draft.d.group} • อ่านเจอใน Log ${f.draft.d.list.length} จอ ตารางแสดงจอ ${f.draft.d.group} ครบทุกจอในรายชื่อ ติ๊กเฉพาะจอที่อ่านเจอ (ส่งไม่สำเร็จ/ออฟไลน์ติ๊ก "ไม่สำเร็จ") จอที่ไม่เจอเว้นว่าง ใส่ผู้แจ้งและรูปสื่อ แล้วกดตรวจสอบ` : `ร่างจากหน้า Log: ${f.draft.d.group} • ${f.draft.d.list.length} จอ ติ๊กจอที่ส่งจริงไว้ให้แล้ว (ส่งไม่สำเร็จจะติ๊กเป็น "ไม่สำเร็จ") ใส่ผู้แจ้งและรูปสื่อ แล้วกดตรวจสอบ`) : null,
+      f.draft ? h('div', { class: 'note' }, f.draft.full ? `ร่างจากหน้า Log: ${f.draft.d.group} • อ่านเจอใน Log ${f.draft.d.list.length} จอ ตารางแสดงจอ ${f.draft.d.group} ครบทุกจอในรายชื่อ ติ๊กเฉพาะจอที่อ่านเจอ (ส่งไม่สำเร็จ/ออฟไลน์ติ๊ก "ไม่สำเร็จ") จอที่ไม่เจอ${f.draft.d.group === 'LED' ? ' ติ๊ก "ไม่สำเร็จ" หมายเหตุ "ไม่มีสื่อมา" ไว้ให้ (สถานะค้างเป็น Online)' : 'เว้นว่าง'} ใส่ผู้แจ้งและรูปสื่อ แล้วกดตรวจสอบ` : `ร่างจากหน้า Log: ${f.draft.d.group} • ${f.draft.d.list.length} จอ ติ๊กจอที่ส่งจริงไว้ให้แล้ว (ส่งไม่สำเร็จจะติ๊กเป็น "ไม่สำเร็จ") ใส่ผู้แจ้งและรูปสื่อ แล้วกดตรวจสอบ`) : null,
       isEdit || f.draft ? null : h('div', { class: 'card' }, h('h2', { class: 'sec' }, 'วางข้อความแจ้ง (ไม่ต้องพิมพ์ทีละช่อง)'), h('div', { class: 'f' }, ta),
         h('div', { class: 'row', style: 'margin-top:8px' },
           h('button', { class: 'btn pri', onClick: () => { parseNotice(f, ta.value); draw(); } }, 'ดึงข้อมูลใส่ฟอร์ม'),
@@ -1140,7 +1140,7 @@ function openReview(f, orig) {
       h('div', { class: 'row' },
         h('button', { class: 'btn sm', onClick: () => setAll(r => { r.success = true; r.fail = false; }) }, 'ติ๊กสำเร็จทั้งหมด'),
         h('button', { class: 'btn sm', onClick: () => setAll(r => { r.success = false; r.fail = false; }) }, 'ล้างติ๊กทั้งหมด'),
-        f.draft && f.draft.full ? h('button', { class: 'btn sm warn', title: 'จอที่ไม่เจอใน Log เลย (ช่องว่าง ไม่มีหมายเหตุ) จะติ๊ก "ไม่สำเร็จ" และสถานะ Offline', onClick: () => {
+        f.draft && f.draft.full && f.draft.d.group !== 'LED' ? h('button', { class: 'btn sm warn', title: 'จอที่ไม่เจอใน Log เลย (ช่องว่าง ไม่มีหมายเหตุ) จะติ๊ก "ไม่สำเร็จ" และสถานะ Offline', onClick: () => {
           const blank = f.rows.filter(r => !r.success && !r.fail && !r.note);
           if (!blank.length) return toast('ไม่มีจอที่ว่างอยู่', true);
           blank.forEach(r => { r.fail = true; r.screen_status = 'Offline'; r.note = 'ไม่พบในระบบส่งสื่อ (จอหลุดจากระบบ)'; });
@@ -1910,7 +1910,10 @@ function applyDraftState(r, ctx) {
   else if (v === 'off') { r.success = false; r.fail = true; r.note = r.note || 'ออฟไลน์ (Waiting to send เกินเวลา)'; r.screen_status = 'Offline'; }
   else if (v === 'pend') { r.success = false; r.fail = false; r.note = r.note || 'รอออนไลน์ (Waiting to send)'; r.screen_status = 'Offline'; }
   else if (v === 'ok') r.screen_status = 'Online';
-  else if (ctx.full) { r.success = false; r.fail = false; }   // ตารางครบทุกจอ: จอที่ไม่เจอใน Log ไม่ติ๊กอะไร
+  else if (ctx.full) {   // ตารางครบทุกจอ: จอที่ไม่เจอใน Log
+    r.success = false;
+    r.fail = ctx.d && ctx.d.group === 'LED'; if (r.fail) r.note = r.note || 'ไม่มีสื่อมา';   // LED: ติ๊ก "ไม่สำเร็จ" (แดง) สถานะค้างเป็น Online ตามเดิม · Poster: เว้นว่าง (มีปุ่มตั้งเป็น Offline ให้กดเอง)
+  }
 }
 const normMedia = s => String(s || '').toLowerCase().replace(/\s+/g, '');
 const mediaBase = n => n.replace(/(ex|exp)[^a-z].*$|(ex|exp)\d.*$/i, '');
