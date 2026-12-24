@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-23.5';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-24.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -203,7 +203,11 @@ const api = {
     ]);
     for (const x of [b, t, r]) if (x.error) throw x.error;
     state.brands = b.data; state.types = t.data; state.reporters = r.data;
+    try { state.accounts = await api.accountList(); } catch (e) { state.accounts = state.accounts || []; }   // ยังไม่ได้รัน update_v7.sql ก็ใช้งานต่อได้
   },
+  async accountList() { const { data, error } = await sb.from('dr_account_brand').select('*').order('account'); if (error) throw error; return data; },
+  async accountSet(account, brand) { const { error } = await sb.from('dr_account_brand').upsert({ account_norm: acctKey(account), account, brand }, { onConflict: 'account_norm' }); if (error) throw error; },
+  async accountDel(norm) { const { error } = await sb.from('dr_account_brand').delete().eq('account_norm', norm); if (error) throw error; },
   async rosterList(brand) {
     const out = [];
     for (let from = 0; ; from += 1000) {
@@ -1797,6 +1801,24 @@ function openAddStore(onDone) {
 }
 
 /* ---------- แบรนด์ / ผู้แจ้ง ---------- */
+// บัญชีเว็บส่งสื่อของแบรนด์ (กรอกเอง เปลี่ยนได้ภายหลัง) ใช้เดาแบรนด์ของร่างจากบัญชีที่ส่งสื่อ — ใส่แค่ชื่อบัญชี ห้ามใส่รหัสผ่าน
+function sectionAccounts(B, fail) {
+  const mine = (state.accounts || []).filter(a => a.brand === B.name);
+  const inp = h('input', { placeholder: 'ชื่อบัญชีเว็บส่งสื่อ เช่น Trueshop', maxlength: 60 });
+  const add = async () => {
+    const name = clean(inp.value); if (!name) return toast('กรุณาใส่ชื่อบัญชี', true);
+    const ex = (state.accounts || []).find(a => a.account_norm === acctKey(name));
+    if (ex && ex.brand === B.name) return toast('บัญชีนี้ผูกกับแบรนด์นี้อยู่แล้ว', true);
+    if (ex && !await confirmDialog({ title: `บัญชี "${ex.account}" ผูกกับแบรนด์ ${ex.brand} อยู่`, lines: [`ย้ายมาผูกกับ ${B.name} แทนไหม?`], okText: 'ย้าย' })) return;
+    try { await api.accountSet(name, B.name); await refreshConfig(); toast(`ผูกบัญชี "${name}" กับ ${B.name} แล้ว`); render(); } catch (e) { fail(e); }
+  };
+  return h('div', { class: 'card' }, h('h2', { class: 'sec' }, `บัญชีเว็บส่งสื่อของแบรนด์ ${B.name}`),
+    h('p', { class: 'muted' }, 'ใส่ชื่อบัญชีที่ใช้ส่งสื่อของแบรนด์นี้ (ชื่อที่เห็นมุมขวาบนของเว็บส่งสื่อ ใส่ได้หลายบัญชี) ร่างจากบัญชีนี้จะเลือกแบรนด์ให้ถูกเอง ใส่แค่ชื่อบัญชี ห้ามใส่รหัสผ่าน'),
+    mine.length ? h('div', { class: 'chips', style: 'margin-bottom:8px' }, mine.map(a => h('span', { class: 'badge tag big' }, a.account, h('button', { class: 'x sm', 'aria-label': 'เอาบัญชี ' + a.account + ' ออก', onClick: async () => {
+      if (!await confirmDialog({ title: `เอาบัญชี "${a.account}" ออกจากแบรนด์ ${B.name}?`, lines: ['ร่างใหม่จากบัญชีนี้จะกลับไปใช้วิธีเดาแบรนด์แบบเดิม'], okText: 'เอาออก' })) return;
+      try { await api.accountDel(a.account_norm); await refreshConfig(); render(); } catch (e) { fail(e); } } }, '×')))) : h('p', { class: 'muted' }, 'ยังไม่ได้ผูกบัญชีใด'),
+    h('div', { class: 'row' }, inp, h('button', { class: 'btn sm', onClick: add }, '+ เพิ่มบัญชี')));
+}
 function sectionBrand() {
   const B = curBrand();
   const nm = h('input', { maxlength: 100, placeholder: 'ชื่อแบรนด์ เช่น Dior' });
@@ -1816,6 +1838,7 @@ function sectionBrand() {
         const name = clean(nm.value); if (!name) return toast('กรุณาใส่ชื่อแบรนด์', true); if (state.brands.some(b => lc(b.name) === lc(name))) return toast('มีแบรนด์นี้แล้ว', true);
         try { await api.brandInsert({ name, has_tags: hasT.checked, tag_list: hasT.checked ? uniqList(tagTxt.value.split(/[,，]/).map(clean).filter(Boolean)) : [] }); await refreshConfig(); toast(`เพิ่มแบรนด์ "${name}" แล้ว`); await setBrand(name); } catch (e) { fail(e); }
       } }, 'เพิ่มแบรนด์'), h('span', { class: 'hint' }, 'เพิ่มแล้วจะสลับไปแบรนด์นั้นให้ ต่อด้วยสร้างกรุ๊ปจอและ Import รายชื่อจอ'))),
+    B ? sectionAccounts(B, fail) : null,
     B ? h('div', { class: 'card' }, h('h2', { class: 'sec' }, `ประเภทสาขาของแบรนด์ ${B.name}`),
       h('label', { class: 'row mb' }, h('input', { type: 'checkbox', class: 'cb ok', checked: B.has_tags, onChange: async e => { try { await api.brandUpdate(B.name, { has_tags: e.target.checked }); await refreshConfig(); render(); } catch (er) { fail(er); } } }), 'แบรนด์นี้มีประเภทสาขา'),
       B.has_tags ? [h('div', { class: 'chips' }, (B.tag_list || []).map(t => h('span', { class: 'badge tag big' }, t, h('button', { class: 'x sm', 'aria-label': 'เอาป้าย ' + t + ' ออก', onClick: async () => {
@@ -2004,7 +2027,21 @@ async function loadDraftSources(force) {
     }
   }
 }
+// บัญชีเว็บส่งสื่อ (ส่วนหลัง "/" ของ platform เช่น leddcms.com/Engle2024 -> engle2024) ผูกกับแบรนด์ในหน้าตั้งค่า
+const acctKey = a => String(a || '').toLowerCase().replace(/\s+/g, '');
+const acctOfPlatform = p => acctKey(String(p || '').split('/').slice(1).join('/'));
+function brandByAccount(rows) {
+  const map = new Map((state.accounts || []).map(a => [a.account_norm, a.brand])), c = new Map();
+  for (const r of rows) { const b = map.get(acctOfPlatform(r.platform)); if (b && state.brands.some(z => z.name === b)) c.set(b, (c.get(b) || 0) + 1); }
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || '';
+}
+function unmappedAccounts(rows) {
+  const map = new Set((state.accounts || []).map(a => a.account_norm)), out = new Set();
+  for (const r of rows) { const k = acctOfPlatform(r.platform); if (k && !map.has(k)) out.add(String(r.platform).split('/').slice(1).join('/')); }
+  return [...out];
+}
 function guessDraftBrand(name, rows, rosters) {
+  const ab = brandByAccount(rows); if (ab) return ab;
   const x = lc(name);
   for (const [k, b] of BRAND_KEYWORDS) if (x.includes(k) && state.brands.some(z => z.name === b)) return b;
   let best = '', bn = 0;
@@ -2103,7 +2140,7 @@ function buildDrafts() {
           const times = list.map(x => new Date(x.r.sent_time).getTime()), dones = list.map(x => new Date(x.r.done_time || x.r.sent_time).getTime());
           const waits = list.filter(x => sendState(x.r) === 'waiting'), pending = waits.filter(x => !waitExpired(x.r));
           const dkey = norm + '|' + brand + '|' + g + part.suffix;
-          out.push({ key: dkey, hold: pending.length > 0 && !(state.holdOverride || {})[dkey], pend: pending.length, off: waits.length - pending.length,
+          out.push({ unmappedAcct: unmappedAccounts(rows), key: dkey, hold: pending.length > 0 && !(state.holdOverride || {})[dkey], pend: pending.length, off: waits.length - pending.length,
             holdUntil: pending.length ? Math.max(...pending.map(x => offlineDeadline(x.r.sent_time).getTime())) : 0, media_norm: norm, media_name, brand, group: g, list, ignored, known: part.cont ? false : (gKnown || isPc || !!part.again), knownReal: gKnown, pc: isPc, pcN: isPc ? Math.max(...list.map(x => x.pcN)) : 0, similar,
             cont: part.cont, cases: part.cont ? cases : [],
             first: Math.min(...times), last: Math.max(...times), done: Math.max(...dones),
@@ -2356,6 +2393,7 @@ async function viewDrafts() {
             d.sending ? h('span', { class: 'badge tag2' }, 'เพิ่งส่ง อาจยังส่งไม่ครบ') : null,
             d.edited ? h('span', { class: 'badge tag2' }, `แก้เอง ${d.edited} จอ`) : null),
           h('div', { class: 'hint' }, `ส่งเมื่อ ${fmtDT(d.first)}${d.last - d.first > 60000 ? ' – ' + fmtDT(d.last) : ''}` + (d.ignored ? ` • ข้ามจอ Demo ${d.ignored}` : '')),
+          d.unmappedAcct && d.unmappedAcct.length ? h('div', { class: 'hint', style: 'color:#b45309' }, `⚠ บัญชีเว็บส่งสื่อ "${d.unmappedAcct.join(', ')}" ยังไม่ได้ผูกกับแบรนด์ (ตั้งค่า > แบรนด์) ตรวจช่อง "แบรนด์" ก่อนกดทำรีพอร์ต`) : null,
           d.similar ? h('div', { class: 'hint' }, `คล้ายสื่อที่เคยทำรีพอร์ต: "${d.similar}" (อาจเป็นการต่ออายุ)`) : null,
           d.cont ? h('div', { class: 'hint' }, 'เคสเดิม: ' + d.cases.map(c => `${c.media_name} • ${c.nrows} จอ • เสร็จ ${fmtDate(c.done_date)}${c.reporter ? ' • ' + c.reporter : ''}`).join(' | ')) : null),
         h('div', { class: 'f', style: 'min-width:110px' }, 'แบรนด์', sel),
