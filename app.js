@@ -11,7 +11,7 @@ const state = {
   user: null, isAdmin: false,
   brands: [], brand: '', types: [], reporters: [], roster: [], cases: [], usage: null,
   filters: { from: '', to: '', q: '', type: '', tag: '' },
-  view: 'list', arg: null, token: 0, setTab: 'groups', bs: null,
+  view: 'home', arg: null, token: 0, setTab: 'groups', bs: null,
   drafts: [], draftCount: 0, draftEdits: {}, draftBrand: {}, sendRows: [], draftSrc: null
 };
 
@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-25.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-25.3';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -629,17 +629,28 @@ function chipSet(items, set, onToggle, labelFn) {
 async function setBrand(name) {
   state.brand = name; store('dr_brand', name);
   state.form = null; state.bs = null; state.filters = { ...state.filters, q: '', type: '', tag: '' }; state.cases = [];
+  recountDrafts(); updateDraftBadge();
   await refreshRoster(); render();
 }
 
 const NAV = [['drafts', 'ร่างรอยืนยัน'], ['list', 'รายการ'], ['form', '+ แจ้งสื่อ'], ['search', 'ค้นหาสาขา'], ['import', 'นำเข้าจากชีต'], ['settings', 'ตั้งค่า']];
 function shell(content) {
+  if (state.view === 'home' || state.view === 'useradmin') {
+    return h('div', null,
+      h('header', null, h('h1', null, 'รีพอร์ตส่งสื่อ'),
+        state.view === 'useradmin' ? h('button', { class: 'btn', onClick: () => go('home') }, '◀ กลับหน้าเลือก User') : null,
+        h('span', { class: 'sp' }),
+        h('span', { class: 'who' }, state.user.email + (state.isAdmin ? ' (admin)' : '') + ' • เวอร์ชัน ' + APP_VERSION),
+        h('button', { class: 'btn', onClick: logout }, 'ออกจากระบบ')),
+      h('main', null, content));
+  }
+  const nAdm = adminDrafts().length;
   const dot = state.isAdmin && usagePct() >= 90 ? h('span', { class: 'dot', title: 'พื้นที่ใกล้เต็ม' }) : null;
   return h('div', null,
     h('header', null,
       h('h1', null, 'รีพอร์ตส่งสื่อ'),
-      h('select', { class: 'brandsel', 'aria-label': 'แบรนด์', onChange: e => setBrand(e.target.value) },
-        state.brands.map(b => h('option', { value: b.name, selected: b.name === state.brand }, b.name))),
+      h('button', { class: 'btn brandsel', title: 'สลับ User', onClick: () => go('home') }, '⇄ ' + (state.brand || 'เลือก User')),
+      nAdm ? h('button', { class: 'btn warn', title: 'ร่างที่ยังหา User ไม่เจอ', onClick: () => go('useradmin') }, `⚠ User Admin (${nAdm})`) : null,
       h('nav', { class: 'nav' }, NAV.map(([v, t]) => h('button', { class: 'btn' + (state.view === v || (v === 'list' && state.view === 'detail') ? ' on' : ''), onClick: () => go(v) }, t, v === 'settings' ? dot : null, v === 'drafts' ? h('span', { class: 'badge bad draftbadge', style: 'margin-left:6px' + (state.draftCount ? '' : ';display:none') }, state.draftCount) : null))),
       h('span', { class: 'sp' }),
       h('span', { class: 'who' }, state.user.email + (state.isAdmin ? ' (admin)' : '') + ' • เวอร์ชัน ' + APP_VERSION),
@@ -655,12 +666,14 @@ async function render() {
   try {
     const v = state.view;
     let el;
-    if (!state.brand && v !== 'settings') {
+    if (!state.brand && v !== 'settings' && v !== 'home' && v !== 'useradmin') {
       el = h('div', { class: 'card' }, h('h2', { class: 'sec' }, 'ยังไม่มีแบรนด์ในระบบ'),
         h('p', { class: 'muted' }, state.isAdmin ? 'ไปที่ "ตั้งค่า" > "แบรนด์" เพื่อเพิ่มแบรนด์แรก' : 'ให้ admin เพิ่มแบรนด์ในหน้า "ตั้งค่า" ก่อน'),
         state.isAdmin ? h('button', { class: 'btn pri', onClick: () => { state.setTab = 'brand'; go('settings'); } }, 'ไปตั้งค่า') : null);
     } else {
-      el = v === 'detail' ? await viewDetail(state.arg)
+      el = v === 'home' ? await viewHome()
+        : v === 'useradmin' ? await viewUserAdmin()
+        : v === 'detail' ? await viewDetail(state.arg)
         : v === 'form' ? await viewForm(state.arg)
         : v === 'import' ? await viewImport()
         : v === 'search' ? await viewSearch()
@@ -1821,6 +1834,17 @@ function sectionAccounts(B, fail) {
       try { await api.accountDel(a.account_norm); await refreshConfig(); render(); } catch (e) { fail(e); } } }, '×')))) : h('p', { class: 'muted' }, 'ยังไม่ได้ผูกบัญชีใด'),
     h('div', { class: 'row' }, inp, h('button', { class: 'btn sm', onClick: add }, '+ เพิ่มบัญชี')));
 }
+function cardAddBrand(fail) {
+  const nm = h('input', { maxlength: 100, placeholder: 'ชื่อแบรนด์ เช่น Dior' });
+  const hasT = h('input', { type: 'checkbox', class: 'cb ok' });
+  const tagTxt = h('input', { placeholder: 'ประเภทสาขา คั่นด้วยเครื่องหมายจุลภาค เช่น WW, Branding', maxlength: 200 });
+  return h('div', { class: 'card' }, h('h2', { class: 'sec' }, 'เพิ่ม User (แบรนด์) ใหม่'),
+    h('div', { class: 'fgrid' }, field('ชื่อแบรนด์', nm), h('label', { class: 'row', style: 'align-self:end' }, hasT, 'แบรนด์นี้มีประเภทสาขา (เช่น WW / Branding)'), field('ประเภทสาขา (ถ้ามี)', tagTxt)),
+    h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn pri', onClick: async () => {
+      const name = clean(nm.value); if (!name) return toast('กรุณาใส่ชื่อแบรนด์', true); if (state.brands.some(b => lc(b.name) === lc(name))) return toast('มีแบรนด์นี้แล้ว', true);
+      try { await api.brandInsert({ name, has_tags: hasT.checked, tag_list: hasT.checked ? uniqList(tagTxt.value.split(/[,，]/).map(clean).filter(Boolean)) : [] }); await refreshConfig(); toast(`เพิ่ม User "${name}" แล้ว ผูกบัญชีเว็บส่งสื่อได้ด้านล่าง`); render(); } catch (e) { fail(e); }
+    } }, 'เพิ่ม User'), h('span', { class: 'hint' }, 'เพิ่มแล้วเข้าไปที่การ์ดของ User นั้นในหน้าแรก เพื่อสร้างกรุ๊ปจอและ Import รายชื่อจอ')));
+}
 function sectionBrand() {
   const B = curBrand();
   const nm = h('input', { maxlength: 100, placeholder: 'ชื่อแบรนด์ เช่น Dior' });
@@ -1834,13 +1858,7 @@ function sectionBrand() {
   drawRt();
   const fail = e => toast('ไม่สำเร็จ: ' + errMsg(e), true);
   return h('div', null,
-    h('div', { class: 'card' }, h('h2', { class: 'sec' }, 'เพิ่มแบรนด์ใหม่'),
-      h('div', { class: 'fgrid' }, field('ชื่อแบรนด์', nm), h('label', { class: 'row', style: 'align-self:end' }, hasT, 'แบรนด์นี้มีประเภทสาขา (เช่น WW / Branding)'), field('ประเภทสาขา (ถ้ามี)', tagTxt)),
-      h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn pri', onClick: async () => {
-        const name = clean(nm.value); if (!name) return toast('กรุณาใส่ชื่อแบรนด์', true); if (state.brands.some(b => lc(b.name) === lc(name))) return toast('มีแบรนด์นี้แล้ว', true);
-        try { await api.brandInsert({ name, has_tags: hasT.checked, tag_list: hasT.checked ? uniqList(tagTxt.value.split(/[,，]/).map(clean).filter(Boolean)) : [] }); await refreshConfig(); toast(`เพิ่มแบรนด์ "${name}" แล้ว`); await setBrand(name); } catch (e) { fail(e); }
-      } }, 'เพิ่มแบรนด์'), h('span', { class: 'hint' }, 'เพิ่มแล้วจะสลับไปแบรนด์นั้นให้ ต่อด้วยสร้างกรุ๊ปจอและ Import รายชื่อจอ'))),
-    B ? sectionAccounts(B, fail) : null,
+    h('div', { class: 'card' }, h('p', { class: 'muted', style: 'margin:0' }, 'เพิ่ม User (แบรนด์) ใหม่ และผูกบัญชีเว็บส่งสื่อ ทำที่หน้าแรก > User Admin'), h('button', { class: 'btn sm', style: 'margin-top:8px', onClick: () => go('useradmin') }, 'ไปที่ User Admin')),
     B ? h('div', { class: 'card' }, h('h2', { class: 'sec' }, `ประเภทสาขาของแบรนด์ ${B.name}`),
       h('label', { class: 'row mb' }, h('input', { type: 'checkbox', class: 'cb ok', checked: B.has_tags, onChange: async e => { try { await api.brandUpdate(B.name, { has_tags: e.target.checked }); await refreshConfig(); render(); } catch (er) { fail(er); } } }), 'แบรนด์นี้มีประเภทสาขา'),
       B.has_tags ? [h('div', { class: 'chips' }, (B.tag_list || []).map(t => h('span', { class: 'badge tag big' }, t, h('button', { class: 'x sm', 'aria-label': 'เอาป้าย ' + t + ' ออก', onClick: async () => {
@@ -2159,9 +2177,15 @@ function buildDrafts() {
 async function refreshDrafts(force) {
   await loadDraftSources(force);
   state.drafts = buildDrafts();
-  state.draftCount = state.drafts.filter(d => !d.known && !d.hold).length;
+  recountDrafts();
   updateDraftBadge();
+  if (state.user && state.view === 'home') render();   // ตัวเลขบนการ์ด User อัปเดตเอง
 }
+// ร่างที่หา User/แบรนด์ไม่เจอ (บัญชีเว็บส่งสื่อยังไม่ผูก หรือเดาแบรนด์ไม่ได้) ไปอยู่ที่ User Admin ไม่ปนกับแบรนด์ใด
+const needsAdmin = d => !d.known && (!d.brand || !!(d.unmappedAcct && d.unmappedAcct.length));
+const adminDrafts = () => (state.drafts || []).filter(d => needsAdmin(d) && !d.hold);
+const brandDrafts = name => (state.drafts || []).filter(d => d.brand === name && !needsAdmin(d));
+function recountDrafts() { state.draftCount = brandDrafts(state.brand).filter(d => !d.known && !d.hold).length; }
 function updateDraftBadge() {
   document.querySelectorAll('.draftbadge').forEach(el => { el.textContent = state.draftCount; el.style.display = state.draftCount ? '' : 'none'; });
 }
@@ -2209,7 +2233,7 @@ async function mergeDraft(d) {
   if (error) return toast('รวมไม่สำเร็จ: ' + errMsg(error), true);
   Object.keys(state.draftEdits).forEach(k => { if (k.startsWith(d.media_norm + '|')) delete state.draftEdits[k]; });
   delete state.draftBrand[d.media_norm];
-  await refreshDrafts(true); toast('รวมเป็นร่างเดียวแล้ว'); go('drafts');
+  await refreshDrafts(true); toast('รวมเป็นร่างเดียวแล้ว'); go(state.view);
 }
 
 /* ---- แก้ร่างเอง: เพิ่ม/ลบจอ ย้ายกลุ่ม รวมกลุ่ม สร้างกลุ่มใหม่ ---- */
@@ -2279,7 +2303,7 @@ function manageDraft(d0) {
           h('div', { class: 'grow' }, h('div', null, s.store_name), h('div', { class: 'hint' }, [s.screen_type, (s.tags || []).join('/'), s.device_id].filter(Boolean).join(' • '))),
           h('button', { class: 'btn', onClick: () => { E.added[normDevice(s.device_id)] = s; E.moved[normDevice(s.device_id)] = d.group; rebuild(); } }, '+ เพิ่ม'))) : h('div', { class: 'hint' }, q ? 'ไม่พบจอ' : 'พิมพ์เพื่อค้นหาจอใน roster ของแบรนด์นี้')));
   }
-  m = openModal({ title: 'จัดการจอในร่าง', wide: true, body: box, footer: [h('button', { class: 'btn pri', onClick: () => m.close() }, 'เสร็จ')], onClose: () => { if (changed) go('drafts'); } });
+  m = openModal({ title: 'จัดการจอในร่าง', wide: true, body: box, footer: [h('button', { class: 'btn pri', onClick: () => m.close() }, 'เสร็จ')], onClose: () => { if (changed) go(state.view); } });
   paint();
 }
 
@@ -2377,11 +2401,8 @@ async function finishDraft(f, caseId) {
 }
 const fmtDT = ms => { const d = new Date(ms); return `${d.getDate()} ${TH_SHORT[d.getMonth()]} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 
-async function viewDrafts() {
-  await refreshDrafts(false);
-  const all = state.drafts, held = all.filter(d => d.hold), shown = all.filter(d => !d.hold), fresh = shown.filter(d => !d.known), again = shown.filter(d => d.known);
-  const card = d => {
-    const sel = h('select', { 'aria-label': 'แบรนด์', onChange: e => { state.draftBrand[d.media_norm] = e.target.value; go('drafts'); } },
+function draftCard(d) {
+    const sel = h('select', { 'aria-label': 'แบรนด์', onChange: e => { state.draftBrand[d.media_norm] = e.target.value; go(state.view); } },
       d.brand ? null : h('option', { value: '', selected: true }, '— เลือกแบรนด์ —'),
       state.brands.map(b => h('option', { value: b.name, selected: b.name === d.brand }, b.name)));
     if (!d.brand) sel.style.cssText = 'border:2px solid #dc2626';
@@ -2413,9 +2434,13 @@ async function viewDrafts() {
         h('button', { class: d.cont ? 'btn' : 'btn pri', onClick: needBrand(() => openDraft(d)) }, d.cont ? 'ทำรีพอร์ตใหม่' : 'ทำรีพอร์ต'),
         h('button', { class: 'btn', onClick: async () => {
           if (!await confirmDialog({ title: 'ข้ามร่างนี้?', lines: [`"${d.media_name}" • ${d.group} • ${d.list.length} จอ`, 'จะไม่ทำรีพอร์ต และไม่ขึ้นเป็นร่างอีก'], okText: 'ข้าม' })) return;
-          try { await dismissDrafts([d]); go('drafts'); } catch (e) { toast('ไม่สำเร็จ: ' + errMsg(e), true); }
+          try { await dismissDrafts([d]); go(state.view); } catch (e) { toast('ไม่สำเร็จ: ' + errMsg(e), true); }
         } }, 'ข้าม')));
-  };
+}
+async function viewDrafts() {
+  await refreshDrafts(false);
+  const all = brandDrafts(state.brand), held = all.filter(d => d.hold), shown = all.filter(d => !d.hold), fresh = shown.filter(d => !d.known), again = shown.filter(d => d.known);
+  const card = draftCard;
   const againBox = again.length ? h('details', { class: 'card' },
     h('summary', { style: 'cursor:pointer;font-weight:600' }, `ส่งซ้ำของสื่อที่เคยเห็นแล้ว / Play Control (${again.length})` + (again.filter(d => d.pc && !d.knownReal).length ? ` — มีสื่อที่ไม่เคยเห็นมาก่อน ${again.filter(d => d.pc && !d.knownReal).length}` : '')),
     h('div', { class: 'row', style: 'margin:10px 0' },
@@ -2431,9 +2456,9 @@ async function viewDrafts() {
     ...held.map(d => h('div', { class: 'row', style: 'padding:6px 0;border-top:1px solid var(--line,#ddd);align-items:center' },
       h('div', { class: 'grow' }, h('b', null, d.media_name), ` • ${d.brand} • ${d.group} • ส่งแล้ว ${d.list.length - d.pend} จอ • รอ ${d.pend} จอ`,
         h('div', { class: 'hint' }, `เส้นตาย ${fmtDT(d.holdUntil)}`)),
-      h('button', { class: 'btn', onClick: () => { (state.holdOverride = state.holdOverride || {})[d.key] = true; state.drafts = buildDrafts(); state.draftCount = state.drafts.filter(x => !x.known && !x.hold).length; updateDraftBadge(); go('drafts'); } }, 'ขึ้นร่างเลย')))) : null;
+      h('button', { class: 'btn', onClick: () => { (state.holdOverride = state.holdOverride || {})[d.key] = true; state.drafts = buildDrafts(); recountDrafts(); updateDraftBadge(); go('drafts'); } }, 'ขึ้นร่างเลย')))) : null;
   return h('div', null,
-    h('div', { class: 'row mb' }, h('h2', { class: 'sec', style: 'margin:0' }, `ร่างรอยืนยัน (${fresh.length})`), h('span', { class: 'sp' }),
+    h('div', { class: 'row mb' }, h('h2', { class: 'sec', style: 'margin:0' }, `ร่างรอยืนยัน (${fresh.length}) • ${state.brand}`), h('span', { class: 'sp' }),
       h('button', { class: 'btn', onClick: async () => { try { await refreshDrafts(true); } catch (e) { toast('รีเฟรชไม่สำเร็จ: ' + errMsg(e), true); } go('drafts'); } }, 'รีเฟรช')),
     h('div', { class: 'row', style: 'margin:4px 0;align-items:center;gap:6px' }, h('span', { class: 'muted' }, 'ถือเป็น Play Control เมื่อจอ LED รับสื่อตั้งแต่'),
       h('input', { type: 'number', min: '2', max: '10', value: String(pcMin()), style: 'width:56px', onChange: e => { store('dr_pcmin', String(Math.max(2, parseInt(e.target.value, 10) || 3))); go('drafts'); } }), h('span', { class: 'muted' }, 'ชื่อ ในงานเดียวกัน')),
@@ -2446,6 +2471,64 @@ async function viewDrafts() {
     fresh.length ? fresh.map(card) : h('div', { class: 'card muted' }, 'ยังไม่มีร่างใหม่ — เมื่อสคริปต์อ่านหน้า Log ได้งานที่ส่งใหม่ ร่างจะขึ้นที่นี่'),
     heldBox, againBox);
 }
+
+/* ============================ หน้าเลือก User (หน้าแรก) + User Admin ============================ */
+const TILE_COLORS = ['#d81b60', '#7b1fa2', '#3949ab', '#0277bd', '#00897b', '#558b2f', '#ef6c00', '#6d4c41'];
+const tileColor = name => { let x = 0; for (const c of String(name)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return TILE_COLORS[x % TILE_COLORS.length]; };
+function userTile({ title, sub, letter, color, onClick, badge, dashed }) {
+  return h('button', { type: 'button', onClick, title,
+    style: `width:176px;min-height:196px;padding:18px 12px;border-radius:14px;background:#fff;cursor:pointer;font:inherit;color:inherit;border:${dashed ? '2px dashed #b8c0cc' : '1px solid #dfe3e8'};box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;position:relative` },
+    badge ? h('span', { style: 'position:absolute;top:8px;right:8px;background:#dc2626;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700' }, String(badge)) : null,
+    h('div', { style: `width:84px;height:84px;border-radius:50%;background:${color};color:#fff;font-size:38px;font-weight:700;display:flex;align-items:center;justify-content:center` }, letter),
+    h('div', { style: 'font-weight:700;font-size:16px;word-break:break-word' }, title),
+    sub ? h('div', { class: 'muted', style: 'font-size:12px;word-break:break-word' }, sub) : null);
+}
+async function enterBrand(name) { state.view = 'drafts'; await setBrand(name); }
+async function viewHome() {
+  const nAdm = adminDrafts().length;
+  const tiles = state.brands.map(b => {
+    const acc = (state.accounts || []).filter(a => a.brand === b.name).map(a => a.account);
+    const n = brandDrafts(b.name).filter(d => !d.known && !d.hold).length;
+    return userTile({ title: b.name, sub: acc.length ? acc.join(', ') : 'ยังไม่ได้ผูกบัญชีเว็บส่งสื่อ', letter: (clean(b.name)[0] || '?').toUpperCase(), color: tileColor(b.name), badge: n, onClick: () => enterBrand(b.name) });
+  });
+  tiles.push(userTile({ title: 'User Admin', sub: nAdm ? `${nAdm} ร่างที่ยังหา User ไม่เจอ` : 'ไม่มีร่างค้าง', letter: '⚙', color: nAdm ? '#d97706' : '#6b7280', badge: nAdm, onClick: () => go('useradmin') }));
+  if (state.isAdmin) tiles.push(userTile({ title: 'เพิ่ม User', sub: 'สร้างแบรนด์ใหม่', letter: '+', color: '#9aa3af', dashed: true, onClick: () => go('useradmin') }));
+  return h('div', { style: 'max-width:960px;margin:32px auto;text-align:center' },
+    h('h2', { style: 'font-size:26px;margin:0 0 6px' }, 'เลือก User'),
+    h('p', { class: 'muted' }, 'เลือก User (แบรนด์) ที่จะทำรีพอร์ต ตัวเลขสีแดงคือร่างที่รอยืนยัน'),
+    h('div', { style: 'display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:24px' }, tiles));
+}
+async function viewUserAdmin() {
+  await refreshDrafts(false);
+  const list = adminDrafts(), groups = new Map();
+  for (const d of list) { const k = (d.unmappedAcct || []).join('|'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(d); }
+  const head = h('div', null, h('h2', { class: 'sec', style: 'margin:0 0 6px' }, `User Admin (${list.length})`),
+    h('p', { class: 'muted' }, 'ร่างที่ระบบยังหาไม่เจอว่าเป็นของ User ไหน (บัญชีเว็บส่งสื่อยังไม่ได้ผูกกับ User) ผูกบัญชีครั้งเดียว ร่างทั้งหมดของบัญชีนั้นจะย้ายไปอยู่ User ที่เลือก และครั้งต่อไประบบจัดให้เอง ใส่แค่ชื่อบัญชี ห้ามใส่รหัสผ่าน'));
+  const fail = e => toast('ไม่สำเร็จ: ' + errMsg(e), true);
+  const manage = h('div', null, cardAddBrand(fail),
+    ...state.brands.map(B => sectionAccounts(B, fail)));
+  if (!list.length) return h('div', null, head, h('div', { class: 'card' }, h('h3', null, '✓ ไม่มีร่างค้าง'), h('p', { class: 'muted' }, 'ทุกร่างรู้ User แล้ว')), manage);
+  const blocks = [...groups.entries()].map(([k, ds]) => {
+    const names = k ? k.split('|') : [];
+    const sel = h('select', { 'aria-label': 'เลือก User' }, h('option', { value: '' }, '— เลือก User —'), state.brands.map(b => h('option', { value: b.name }, b.name)));
+    const bind = h('button', { class: 'btn pri', onClick: async () => {
+      if (!sel.value) return toast('เลือก User ก่อน', true);
+      try {
+        for (const n of names) await api.accountSet(n, sel.value);
+        ds.forEach(d => { delete state.draftBrand[d.media_norm]; });
+        await refreshConfig(); await refreshDrafts(true);
+        toast(`ผูกบัญชี ${names.join(', ')} กับ ${sel.value} แล้ว`); render();
+      } catch (e) { toast('ผูกไม่สำเร็จ: ' + errMsg(e), true); }
+    } }, 'ผูกบัญชีนี้กับ User นี้');
+    return h('div', null,
+      h('div', { class: 'card' },
+        h('h3', { style: 'margin:0 0 6px' }, names.length ? `บัญชีเว็บส่งสื่อ: ${names.join(', ')} • ${ds.length} ร่าง` : `ไม่ทราบบัญชี • ${ds.length} ร่าง`),
+        names.length ? h('div', { class: 'row', style: 'gap:8px;align-items:center;flex-wrap:wrap' }, sel, bind) : h('p', { class: 'muted' }, 'ข้อมูลชุดนี้ไม่มีชื่อบัญชี เลือก User ที่ช่อง "แบรนด์" ในแต่ละร่างด้านล่าง')),
+      ...ds.map(draftCard));
+  });
+  return h('div', null, head, ...blocks, h('h2', { class: 'sec', style: 'margin-top:24px' }, 'จัดการ User'), manage);
+}
+
 
 /* ============================ เริ่มทำงาน ============================ */
 let idleTimer = null, lastReset = 0;
@@ -2468,9 +2551,9 @@ async function onSession(session) {
     await refreshRoster();
     await refreshUsage();
     refreshDrafts(true).catch(() => {});
-    if (state.view === 'detail' || state.view === 'form') state.view = 'list';
+    state.view = 'home';   // เข้าเว็บแล้วเริ่มที่หน้าเลือก User เสมอ
   } else {
-    Object.assign(state, { brands: [], types: [], reporters: [], roster: [], cases: [], usage: null, brand: '', view: 'list', arg: null, form: null, bs: null, rs: null, drafts: [], draftCount: 0, draftEdits: {}, draftBrand: {}, sendRows: [], draftSrc: null,
+    Object.assign(state, { brands: [], types: [], reporters: [], roster: [], cases: [], usage: null, brand: '', view: 'home', arg: null, form: null, bs: null, rs: null, drafts: [], draftCount: 0, draftEdits: {}, draftBrand: {}, sendRows: [], draftSrc: null,
       filters: { from: '', to: '', q: '', type: '', tag: '' } });
   }
   render();
