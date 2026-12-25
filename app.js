@@ -19,7 +19,7 @@ const state = {
 // replaceChildren แสดง null/false เป็นข้อความ "null"/"false" -> กรองออกก่อนเสมอ
 { const _rc = Element.prototype.replaceChildren;
   Element.prototype.replaceChildren = function (...a) { return _rc.apply(this, a.flat(Infinity).filter(x => x != null && x !== false)); }; }
-const APP_VERSION = '2026-12-24.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
+const APP_VERSION = '2026-12-25.1';   // เปลี่ยนทุกครั้งที่ปล่อยไฟล์ใหม่ ใช้เช็กว่าเว็บรันไฟล์ตัวไหนอยู่
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -45,6 +45,8 @@ const uniqList = a => [...new Set(a)];
 const likeEsc = s => String(s).replace(/[\\%_]/g, c => '\\' + c);
 
 function toast(msg, err) {
+  const box = document.getElementById('toast');
+  for (const x of [...box.children]) if (x.textContent === msg) x.remove();   // ข้อความเดิมไม่ซ้อนกัน
   const t = h('div', { class: 't' + (err ? ' err' : '') }, msg);
   document.getElementById('toast').append(t);
   setTimeout(() => t.remove(), err ? 7000 : 2800);
@@ -2051,7 +2053,8 @@ function guessDraftBrand(name, rows, rosters) {
     if (n > bn) { best = b.name; bn = n; }
   }
   if (best) return best;
-  return state.brands.some(b => b.name === DEFAULT_BRAND) ? DEFAULT_BRAND : (state.brands[0] ? state.brands[0].name : '');
+  if (state.brands.length === 1) return state.brands[0].name;   // มีแบรนด์เดียว ไม่ต้องเลือก
+  return '';   // เดาไม่ได้ (บัญชียังไม่ผูก ไม่มีคำบอกแบรนด์ ไม่อยู่ในรายชื่อจอ) ไม่ยัดเข้า True ให้ผู้ใช้เลือกเอง
 }
 // Play Control: จอ LED รับสื่อตั้งแต่ N ชื่อขึ้นไปในงาน (Task) เดียวกัน = ปรับวันเล่นของสื่อเดิม ไม่ใช่ส่งสื่อใหม่ (LED ส่งทีละ 1-2 สื่อเท่านั้น)
 const pcMin = () => Math.max(2, parseInt(store('dr_pcmin'), 10) || 3);
@@ -2110,7 +2113,7 @@ function buildDrafts() {
         const tg = tGroups.get(r.platform + '|' + r.task_id); g = tg.g;
         screen = { id: 'v:' + r.device_id, virtual: true, newP: true, guess1: tg.n < 2, autoAdd: AUTO_ADD_GROUPS.includes(g), brand, store_name: clean(r.device_name) || r.device_id, province: '', screen_count: 1, screen_type: typeOfGroup(idx, g), shelf: '', res: '', tags: g === 'Acc Wall WW' ? ['WW'] : [], device_id: r.device_id, screen_status: 'Online' };
       } else {   // ไม่อยู่ในรายชื่อ
-        const type = guessTypeFromName(r.device_name, brand);
+        const type = idx.size ? guessTypeFromName(r.device_name, brand) : UNKNOWN_TYPE;   // แบรนด์ที่ยังไม่มีรายชื่อจอ = กลุ่มเดียว ไม่เดาแยกตามชื่อ
         g = groupOfScreen({ screen_type: type, tags: WW_BRANDS.includes(brand) ? ['WW'] : [] }, brand);
         screen = { id: 'v:' + r.device_id, virtual: true, brand, store_name: clean(r.device_name) || r.device_id, province: '', screen_count: 1, screen_type: type, shelf: '', res: '', tags: WW_BRANDS.includes(brand) ? ['WW'] : [], device_id: r.device_id, screen_status: 'Online' };
       }
@@ -2170,13 +2173,16 @@ async function dismissDrafts(list) {
   for (const d of list) await markDraft(d, 'dismissed');
 }
 // รวมสื่อ: เปลี่ยนชื่อสื่อ (เฉพาะข้อมูลที่ยังไม่ถูกใช้) ของร่างนี้ให้เป็นชื่อเดียวกับร่างปลายทาง แล้วสร้างร่างใหม่ → จอทั้งสองชุดอยู่ร่างเดียวกัน (จอซ้ำนับแถวเดียวตามกติกาเดิม)
-async function mergeDraft(d) {
+function mergeCands(d) {   // สื่อคนละชื่อของแบรนด์เดียวกันที่รวมด้วยได้ (สื่อชื่อเดียวกันแต่แยกกลุ่ม ใช้ "จัดการจอ")
   const seen = new Map();
   for (const x of state.drafts) if (x.brand === d.brand && x.media_norm !== d.media_norm && !x.known) {
     const e = seen.get(x.media_norm) || { media_norm: x.media_norm, media_name: x.media_name, groups: [], n: 0 };
     e.groups.push(x.group); e.n += x.list.length; seen.set(x.media_norm, e);
   }
-  const cands = [...seen.values()];
+  return [...seen.values()];
+}
+async function mergeDraft(d) {
+  const cands = mergeCands(d);
   if (!cands.length) return toast('ไม่มีร่างอื่นของแบรนด์นี้ให้รวมด้วย', true);
   const target = await new Promise(res => {
     let m; const done = v => { res(v); m.close(); };
@@ -2376,7 +2382,10 @@ async function viewDrafts() {
   const all = state.drafts, held = all.filter(d => d.hold), shown = all.filter(d => !d.hold), fresh = shown.filter(d => !d.known), again = shown.filter(d => d.known);
   const card = d => {
     const sel = h('select', { 'aria-label': 'แบรนด์', onChange: e => { state.draftBrand[d.media_norm] = e.target.value; go('drafts'); } },
+      d.brand ? null : h('option', { value: '', selected: true }, '— เลือกแบรนด์ —'),
       state.brands.map(b => h('option', { value: b.name, selected: b.name === d.brand }, b.name)));
+    if (!d.brand) sel.style.cssText = 'border:2px solid #dc2626';
+    const needBrand = fn => () => { if (!d.brand) return toast('เลือกแบรนด์ของร่างนี้ก่อน (ช่อง "แบรนด์" ขอบแดง)', true); return fn(); };
     return h('div', { class: 'card' },
       h('div', { class: 'row' },
         h('div', { class: 'grow' },
@@ -2393,14 +2402,15 @@ async function viewDrafts() {
             d.sending ? h('span', { class: 'badge tag2' }, 'เพิ่งส่ง อาจยังส่งไม่ครบ') : null,
             d.edited ? h('span', { class: 'badge tag2' }, `แก้เอง ${d.edited} จอ`) : null),
           h('div', { class: 'hint' }, `ส่งเมื่อ ${fmtDT(d.first)}${d.last - d.first > 60000 ? ' – ' + fmtDT(d.last) : ''}` + (d.ignored ? ` • ข้ามจอ Demo ${d.ignored}` : '')),
+          !d.brand ? h('div', { class: 'hint', style: 'color:#dc2626;font-weight:600' }, 'ยังไม่รู้ว่าเป็นของแบรนด์ไหน เลือกแบรนด์ที่ช่องขวา (หรือผูกบัญชีเว็บส่งสื่อใน ตั้งค่า > แบรนด์ ครั้งเดียว ครั้งต่อไประบบเลือกให้เอง)') : null,
           d.unmappedAcct && d.unmappedAcct.length ? h('div', { class: 'hint', style: 'color:#b45309' }, `⚠ บัญชีเว็บส่งสื่อ "${d.unmappedAcct.join(', ')}" ยังไม่ได้ผูกกับแบรนด์ (ตั้งค่า > แบรนด์) ตรวจช่อง "แบรนด์" ก่อนกดทำรีพอร์ต`) : null,
           d.similar ? h('div', { class: 'hint' }, `คล้ายสื่อที่เคยทำรีพอร์ต: "${d.similar}" (อาจเป็นการต่ออายุ)`) : null,
           d.cont ? h('div', { class: 'hint' }, 'เคสเดิม: ' + d.cases.map(c => `${c.media_name} • ${c.nrows} จอ • เสร็จ ${fmtDate(c.done_date)}${c.reporter ? ' • ' + c.reporter : ''}`).join(' | ')) : null),
         h('div', { class: 'f', style: 'min-width:110px' }, 'แบรนด์', sel),
-        h('button', { class: 'btn', onClick: () => manageDraft(d) }, 'จัดการจอ'),
-        h('button', { class: 'btn', onClick: () => mergeDraft(d).catch(e => toast('รวมไม่สำเร็จ: ' + errMsg(e), true)) }, 'รวมเข้ากับ…'),
-        d.cont ? h('button', { class: 'btn pri', onClick: () => openDraftAppend(d).catch(e => toast('เปิดเคสเดิมไม่สำเร็จ: ' + errMsg(e), true)) }, 'เพิ่มเข้าเคสเดิม') : null,
-        h('button', { class: d.cont ? 'btn' : 'btn pri', onClick: () => openDraft(d) }, d.cont ? 'ทำรีพอร์ตใหม่' : 'ทำรีพอร์ต'),
+        h('button', { class: 'btn', onClick: needBrand(() => manageDraft(d)) }, 'จัดการจอ'),
+        mergeCands(d).length ? h('button', { class: 'btn', title: 'รวมสื่อคนละชื่อเข้าด้วยกัน', onClick: needBrand(() => mergeDraft(d).catch(e => toast('รวมไม่สำเร็จ: ' + errMsg(e), true))) }, 'รวมเข้ากับ…') : null,
+        d.cont ? h('button', { class: 'btn pri', onClick: needBrand(() => openDraftAppend(d).catch(e => toast('เปิดเคสเดิมไม่สำเร็จ: ' + errMsg(e), true))) }, 'เพิ่มเข้าเคสเดิม') : null,
+        h('button', { class: d.cont ? 'btn' : 'btn pri', onClick: needBrand(() => openDraft(d)) }, d.cont ? 'ทำรีพอร์ตใหม่' : 'ทำรีพอร์ต'),
         h('button', { class: 'btn', onClick: async () => {
           if (!await confirmDialog({ title: 'ข้ามร่างนี้?', lines: [`"${d.media_name}" • ${d.group} • ${d.list.length} จอ`, 'จะไม่ทำรีพอร์ต และไม่ขึ้นเป็นร่างอีก'], okText: 'ข้าม' })) return;
           try { await dismissDrafts([d]); go('drafts'); } catch (e) { toast('ไม่สำเร็จ: ' + errMsg(e), true); }
